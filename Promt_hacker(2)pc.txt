@@ -5728,7 +5728,7 @@ Player.CharacterRemoving:Connect(function()
     airFreezeEnabled = false
 end)
 
--- =========================================================
+--================================================
 -- 🖤 ЧЕРНИЛЬНЫЙ ДАЙВИНГ (INK DIVE + ПОЛУПРОЗРАЧНАЯ КУКЛА)
 -- =========================================================
 local bendyHudEnabled = false
@@ -5737,9 +5737,9 @@ local bendyProxyRig = nil
 local bendyConnStepped = nil
 local bendyConnHeartbeat = nil
 local bendyHudGui = nil
-local bendyHudBtnRef = nil
-local bendyInkOverlay = nil
-
+local bendyHudBtnRef == nil
+local bendyInkOv==e=rlay = nil
+=
 local function getBendyRoot(model)
     if not model then return nil end
     return model:FindFirstChild("HumanoidRootPart")
@@ -5931,7 +5931,6 @@ local function startBendyDive(hudBtn)
         end
     end)
 
-    local bob = 0
     bendyConnHeartbeat = RunService.Heartbeat:Connect(function()
         if not bendyDiveActive then return end
         if _G.ScriptDestroyed or not char.Parent or not realHrp.Parent or not proxy.Parent or realHum.Health <= 0 then
@@ -5950,9 +5949,7 @@ local function startBendyDive(hudBtn)
             pHum.Jump = true
         end
 
-        bob = (bob == 0) and 0.1 or 0
-        local voidLimit = workspace.FallenPartsDestroyHeight + 3
-        local deepY = math.max(pHrp.Position.Y - 35 + bob, voidLimit)
+        local deepY = workspace.FallenPartsDestroyHeight + 5
 
         realHum:ChangeState(Enum.HumanoidStateType.Physics)
         realHrp.AssemblyLinearVelocity = Vector3.new(0, 0.4, 0)
