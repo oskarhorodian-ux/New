@@ -5883,7 +5883,6 @@ local function startBendyDive(hudBtn)
         end
     end)
 
-    local bob = 0
     bendyConnHeartbeat = RunService.Heartbeat:Connect(function()
         if not bendyDiveActive then return end
         if _G.ScriptDestroyed or not char.Parent or not realHrp.Parent or not proxy.Parent or realHum.Health <= 0 then
