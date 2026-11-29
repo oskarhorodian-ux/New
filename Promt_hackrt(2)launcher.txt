@@ -1,240 +1,205 @@
-
 -- =========================================================
--- PROMPT_HACKER(2) LAUNCHER • PHONE / PC
--- HttpGet -> request fallback
+-- 🚀 ПРЕМИУМ ЛАУНЧЕР: PROMPT HACKER HUB
 -- =========================================================
-
-local MOBILE_RAW_URL = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Promt_hacker%282%29mobile.txt"
-local PC_RAW_URL = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Promt_hacker%282%29pc.txt"
-
 local Players = game:GetService("Players")
-local player = Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Player = Players.LocalPlayer
 
-if not player then
-    error("[Prompt_Hacker Launcher] LocalPlayer недоступен.")
-end
+-- Ссылки на твои скрипты (скобки заменены на %28 и %29 для надежности)
+local URL_MOBILE = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Promt_hacker%282%29mobile.txt"
+local URL_PC = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Promt_hacker%282%29pc.txt"
 
--- =========================================================
--- GUI
--- =========================================================
+-- Создаем UI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "PromptPremiumLauncher"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.DisplayOrder = 9999
+local parent = (gethui and gethui()) or game:GetService("CoreGui") or Player:WaitForChild("PlayerGui")
+ScreenGui.Parent = parent
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "PromptHackerLauncher"
-gui.ResetOnSpawn = false
-gui.DisplayOrder = 999999
+-- Затемнение фона (с блюром, если поддерживается)
+local DarkBg = Instance.new("Frame", ScreenGui)
+DarkBg.Size = UDim2.new(1, 0, 1, 0)
+DarkBg.BackgroundColor3 = Color3.fromRGB(5, 5, 8)
+DarkBg.BackgroundTransparency = 1
+DarkBg.BorderSizePixel = 0
 
-local parent
+TweenService:Create(DarkBg, TweenInfo.new(0.4), {BackgroundTransparency = 0.15}):Play()
 
-pcall(function()
-    parent = game:GetService("CoreGui")
-end)
+-- Главное окно
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 380, 0, 320)
+MainFrame.Position = UDim2.new(0.5, -190, 0.5, -160)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 16)
 
-if not parent then
-    pcall(function()
-        if type(gethui) == "function" then
-            parent = gethui()
-        end
+-- Неоновая обводка
+local Stroke = Instance.new("UIStroke", MainFrame)
+Stroke.Color = Color3.fromRGB(0, 255, 200)
+Stroke.Thickness = 2
+Stroke.Transparency = 0.2
+
+-- Заголовок
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 60)
+Title.BackgroundTransparency = 1
+Title.Text = "⚡ PROMPT HACKER ⚡"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 28
+Title.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Подзаголовок
+local SubTitle = Instance.new("TextLabel", MainFrame)
+SubTitle.Size = UDim2.new(1, 0, 0, 20)
+SubTitle.Position = UDim2.new(0, 0, 0, 55)
+SubTitle.BackgroundTransparency = 1
+SubTitle.Text = "Выбери свою платформу"
+SubTitle.TextColor3 = Color3.fromRGB(150, 150, 160)
+SubTitle.Font = Enum.Font.SourceSans
+SubTitle.TextSize = 16
+
+-- Кнопка "ПК"
+local BtnPC = Instance.new("TextButton", MainFrame)
+BtnPC.Size = UDim2.new(0.8, 0, 0, 50)
+BtnPC.Position = UDim2.new(0.1, 0, 0, 100)
+BtnPC.BackgroundColor3 = Color3.fromRGB(25, 28, 35)
+BtnPC.Text = "🖥️ ЗАГРУЗИТЬ ДЛЯ ПК"
+BtnPC.TextColor3 = Color3.fromRGB(0, 255, 200)
+BtnPC.Font = Enum.Font.SourceSansBold
+BtnPC.TextSize = 18
+Instance.new("UICorner", BtnPC).CornerRadius = UDim.new(0, 8)
+
+local StrokePC = Instance.new("UIStroke", BtnPC)
+StrokePC.Color = Color3.fromRGB(0, 255, 200)
+StrokePC.Thickness = 1.5
+StrokePC.Transparency = 0.5
+
+-- Кнопка "Телефон"
+local BtnMobile = Instance.new("TextButton", MainFrame)
+BtnMobile.Size = UDim2.new(0.8, 0, 0, 50)
+BtnMobile.Position = UDim2.new(0.1, 0, 0, 170)
+BtnMobile.BackgroundColor3 = Color3.fromRGB(25, 28, 35)
+BtnMobile.Text = "📱 ЗАГРУЗИТЬ ДЛЯ ТЕЛЕФОНА"
+BtnMobile.TextColor3 = Color3.fromRGB(180, 100, 255)
+BtnMobile.Font = Enum.Font.SourceSansBold
+BtnMobile.TextSize = 18
+Instance.new("UICorner", BtnMobile).CornerRadius = UDim.new(0, 8)
+
+local StrokeMobile = Instance.new("UIStroke", BtnMobile)
+StrokeMobile.Color = Color3.fromRGB(180, 100, 255)
+StrokeMobile.Thickness = 1.5
+StrokeMobile.Transparency = 0.5
+
+-- Нижняя плашка
+local Footer = Instance.new("TextLabel", MainFrame)
+Footer.Size = UDim2.new(1, 0, 0, 30)
+Footer.Position = UDim2.new(0, 0, 1, -35)
+Footer.BackgroundTransparency = 1
+Footer.Text = "by DDS_MrL & oskarhorodian-ux"
+Footer.TextColor3 = Color3.fromRGB(80, 80, 90)
+Footer.Font = Enum.Font.SourceSansItalic
+Footer.TextSize = 12
+
+-- Элементы загрузки (скрыты изначально)
+local LoadBarBg = Instance.new("Frame", MainFrame)
+LoadBarBg.Size = UDim2.new(0.8, 0, 0, 8)
+LoadBarBg.Position = UDim2.new(0.1, 0, 0, 150)
+LoadBarBg.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+LoadBarBg.BorderSizePixel = 0
+LoadBarBg.Visible = false
+Instance.new("UICorner", LoadBarBg).CornerRadius = UDim.new(1, 0)
+
+local LoadBarFill = Instance.new("Frame", LoadBarBg)
+LoadBarFill.Size = UDim2.new(0, 0, 1, 0)
+LoadBarFill.BackgroundColor3 = Color3.fromRGB(0, 255, 200)
+LoadBarFill.BorderSizePixel = 0
+Instance.new("UICorner", LoadBarFill).CornerRadius = UDim.new(1, 0)
+
+local LoadText = Instance.new("TextLabel", MainFrame)
+LoadText.Size = UDim2.new(1, 0, 0, 20)
+LoadText.Position = UDim2.new(0, 0, 0, 165)
+LoadText.BackgroundTransparency = 1
+LoadText.Text = "Загрузка..."
+LoadText.TextColor3 = Color3.fromRGB(255, 255, 255)
+LoadText.Font = Enum.Font.SourceSansBold
+LoadText.TextSize = 14
+LoadText.Visible = false
+
+-- Анимация появления окна (выезжает снизу)
+MainFrame.Position = UDim2.new(0.5, -190, 0.5, -100)
+TweenService:Create(MainFrame, TweenInfo.new(0.6, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+    Position = UDim2.new(0.5, -190, 0.5, -160)
+}):Play()
+
+-- Эффекты наведения на кнопки
+local function AddHover(btn, stroke, baseColor)
+    btn.MouseEnter:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(40, 45, 55)}):Play()
+        TweenService:Create(stroke, TweenInfo.new(0.2), {Transparency = 0}):Play()
+    end)
+    btn.MouseLeave:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(25, 28, 35)}):Play()
+        TweenService:Create(stroke, TweenInfo.new(0.2), {Transparency = 0.5}):Play()
     end)
 end
+AddHover(BtnPC, StrokePC, Color3.fromRGB(0, 255, 200))
+AddHover(BtnMobile, StrokeMobile, Color3.fromRGB(180, 100, 255))
 
-if not parent then
-    parent = player:WaitForChild("PlayerGui")
-end
-
-local parentOK = pcall(function()
-    gui.Parent = parent
-end)
-
-if not parentOK or not gui.Parent then
-    gui.Parent = player:WaitForChild("PlayerGui")
-end
-
-local frame = Instance.new("Frame")
-frame.Size = UDim2.new(0, 390, 0, 218)
-frame.Position = UDim2.new(0.5, -195, 0.5, -109)
-frame.BackgroundColor3 = Color3.fromRGB(25, 25, 29)
-frame.BorderSizePixel = 0
-frame.Parent = gui
-
-Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
-
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -20, 0, 38)
-title.Position = UDim2.new(0, 10, 0, 8)
-title.BackgroundTransparency = 1
-title.Text = "PROMPT_HACKER(2) • ВЫБЕРИ УСТРОЙСТВО"
-title.TextColor3 = Color3.fromRGB(255, 220, 70)
-title.Font = Enum.Font.SourceSansBold
-title.TextSize = 16
-title.Parent = frame
-
-local status = Instance.new("TextLabel")
-status.Size = UDim2.new(1, -20, 0, 30)
-status.Position = UDim2.new(0, 10, 1, -34)
-status.BackgroundTransparency = 1
-status.Text = "Готов к запуску"
-status.TextColor3 = Color3.fromRGB(190, 190, 190)
-status.Font = Enum.Font.SourceSans
-status.TextSize = 13
-status.TextWrapped = true
-status.Parent = frame
-
--- =========================================================
--- HTTP DOWNLOAD
--- =========================================================
-
-local function fetchSource(url)
-    local lastError = "Неизвестная ошибка"
-
-    -- Способ 1: HttpGet
-    local ok, result = pcall(function()
-        return game:HttpGet(url)
-    end)
-
-    if ok and type(result) == "string" and #result > 0 then
-        return result
-    end
-
-    lastError = tostring(result)
-
-    -- Способ 2: request API
-    local requestFn
-
-    if type(request) == "function" then
-        requestFn = request
-    elseif type(http_request) == "function" then
-        requestFn = http_request
-    elseif syn and type(syn.request) == "function" then
-        requestFn = syn.request
-    end
-
-    if requestFn then
-        local reqOK, response = pcall(function()
-            return requestFn({
-                Url = url,
-                Method = "GET",
-                Headers = {
-                    ["Cache-Control"] = "no-cache"
-                }
-            })
-        end)
-
-        if reqOK and type(response) == "table" then
-            local body = response.Body or response.body
-            local code = tonumber(
-                response.StatusCode or response.Status or 200
-            )
-
-            if code and code >= 200 and code < 300
-                and type(body) == "string"
-                and #body > 0 then
-                return body
-            end
-
-            lastError = "HTTP " .. tostring(code)
-                .. ": " .. tostring(body)
-        elseif not reqOK then
-            lastError = tostring(response)
-        end
-    end
-
-    error("Не удалось скачать файл: " .. lastError)
-end
-
--- =========================================================
--- LAUNCH
--- =========================================================
-
-local busy = false
-
-local function launch(url, label)
-    if busy then
-        return
-    end
-
-    busy = true
-
-    status.Text = "Загрузка " .. label .. "..."
-    status.TextColor3 = Color3.fromRGB(255, 220, 90)
-
+-- Логика загрузки
+local function StartLoading(url)
+    -- Прячем кнопки
+    BtnPC.Visible = false
+    BtnMobile.Visible = false
+    SubTitle.Visible = false
+    
+    -- Показываем загрузку
+    LoadBarBg.Visible = true
+    LoadText.Visible = true
+    LoadText.Text = "Скачивание скрипта..."
+    
+    -- Анимация полоски
+    TweenService:Create(LoadBarFill, TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = UDim2.new(1, 0, 1, 0)
+    }):Play()
+    
     task.spawn(function()
-        local ok, err = pcall(function()
-
-            if type(loadstring) ~= "function" then
-                error("Executor не поддерживает loadstring.")
+        task.wait(0.5)
+        LoadText.Text = "Инъекция кода..."
+        task.wait(0.5)
+        
+        -- Уничтожаем лаунчер
+        TweenService:Create(MainFrame, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+        TweenService:Create(Stroke, TweenInfo.new(0.3), {Transparency = 1}):Play()
+        TweenService:Create(DarkBg, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
+        for _, v in pairs(MainFrame:GetDescendants()) do
+            if v:IsA("TextLabel") or v:IsA("TextButton") then
+                TweenService:Create(v, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
             end
-
-            local source = fetchSource(url)
-
-            if not source or #source == 0 then
-                error("GitHub вернул пустой файл.")
-            end
-
-            local chunk, compileError = loadstring(source)
-
-            if not chunk then
-                error("Ошибка компиляции: "
-                    .. tostring(compileError))
-            end
-
-            status.Text = "Запускаю " .. label .. "..."
-
-            chunk()
-
-            if gui and gui.Parent then
-                gui:Destroy()
-            end
+        end
+        task.wait(0.3)
+        ScreenGui:Destroy()
+        
+        -- Запускаем скрипт
+        local success, err = pcall(function()
+            loadstring(game:HttpGet(url, true))()
         end)
-
-        if not ok then
-            busy = false
-
-            status.Text = "Ошибка: " .. tostring(err)
-            status.TextColor3 = Color3.fromRGB(255, 100, 100)
-
-            warn("[Prompt_Hacker Launcher] " .. tostring(err))
+        
+        if not success then
+            warn("❌ Ошибка загрузки скрипта: " .. tostring(err))
         end
     end)
 end
 
--- =========================================================
--- PHONE BUTTON
--- =========================================================
-
-local phone = Instance.new("TextButton")
-phone.Size = UDim2.new(0.44, 0, 0, 92)
-phone.Position = UDim2.new(0.04, 0, 0, 62)
-phone.BackgroundColor3 = Color3.fromRGB(45, 125, 75)
-phone.Text = "📱\nТЕЛЕФОН"
-phone.TextColor3 = Color3.new(1, 1, 1)
-phone.Font = Enum.Font.SourceSansBold
-phone.TextSize = 18
-phone.Parent = frame
-
-Instance.new("UICorner", phone).CornerRadius = UDim.new(0, 9)
-
-phone.MouseButton1Click:Connect(function()
-    launch(MOBILE_RAW_URL, "Mobile")
+BtnPC.MouseButton1Click:Connect(function()
+    StartLoading(URL_PC)
 end)
 
--- =========================================================
--- PC BUTTON
--- =========================================================
-
-local pc = Instance.new("TextButton")
-pc.Size = UDim2.new(0.44, 0, 0, 92)
-pc.Position = UDim2.new(0.52, 0, 0, 62)
-pc.BackgroundColor3 = Color3.fromRGB(55, 100, 165)
-pc.Text = "🖥️\nPC"
-pc.TextColor3 = Color3.new(1, 1, 1)
-pc.Font = Enum.Font.SourceSansBold
-pc.TextSize = 18
-pc.Parent = frame
-
-Instance.new("UICorner", pc).CornerRadius = UDim.new(0, 9)
-
-pc.MouseButton1Click:Connect(function()
-    launch(PC_RAW_URL, "PC")
+BtnMobile.MouseButton1Click:Connect(function()
+    StartLoading(URL_MOBILE)
 end)
-
-warn("[Prompt_Hacker Launcher] Launcher загружен.")
