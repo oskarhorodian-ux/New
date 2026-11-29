@@ -5728,6 +5728,7 @@ Player.CharacterRemoving:Connect(function()
     airFreezeEnabled = false
 end)
 
+
 --================================================
 -- 🖤 ЧЕРНИЛЬНЫЙ ДАЙВИНГ (INK DIVE + ПОЛУПРОЗРАЧНАЯ КУКЛА)
 -- =========================================================
@@ -5737,9 +5738,9 @@ local bendyProxyRig = nil
 local bendyConnStepped = nil
 local bendyConnHeartbeat = nil
 local bendyHudGui = nil
-local bendyHudBtnRef == nil
-local bendyInkOv==e=rlay = nil
-=
+local bendyHudBtnRef = nil
+local bendyInkOverlay = nil
+
 local function getBendyRoot(model)
     if not model then return nil end
     return model:FindFirstChild("HumanoidRootPart")
@@ -5949,12 +5950,17 @@ local function startBendyDive(hudBtn)
             pHum.Jump = true
         end
 
-        local deepY = workspace.FallenPartsDestroyHeight + 5
+        local voidY = workspace.FallenPartsDestroyHeight + 5
 
         realHum:ChangeState(Enum.HumanoidStateType.Physics)
-        realHrp.AssemblyLinearVelocity = Vector3.new(0, 0.4, 0)
-        realHrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-        realHrp.CFrame = CFrame.new(pHrp.Position.X, deepY, pHrp.Position.Z) * (pHrp.CFrame - pHrp.CFrame.Position)
+        realHrp.AssemblyLinearVelocity = Vector3.zero
+        realHrp.AssemblyAngularVelocity = Vector3.zero
+
+        realHrp.CFrame = CFrame.new(
+            pHrp.Position.X,
+            voidY,
+            pHrp.Position.Z
+        ) * (pHrp.CFrame - pHrp.CFrame.Position)
     end)
     return true
 end
@@ -5967,6 +5973,7 @@ local function destroyBendyHud()
         bendyHudGui = nil
     end
 end
+
 
 -- =========================================================
 -- 🧊 ANTI-SLIDE: REAL CHARACTER ONLY (v4)
