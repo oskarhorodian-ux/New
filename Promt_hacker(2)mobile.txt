@@ -5901,15 +5901,17 @@ local function startBendyDive(hudBtn)
         if realHum.Jump then
             pHum.Jump = true
         end
+local voidY = workspace.FallenPartsDestroyHeight + 5
 
-        bob = (bob == 0) and 0.1 or 0
-        local voidLimit = workspace.FallenPartsDestroyHeight + 3
-        local deepY = math.max(pHrp.Position.Y - 35 + bob, voidLimit)
+realHum:ChangeState(Enum.HumanoidStateType.Physics)
+realHrp.AssemblyLinearVelocity = Vector3.zero
+realHrp.AssemblyAngularVelocity = Vector3.zero
 
-        realHum:ChangeState(Enum.HumanoidStateType.Physics)
-        realHrp.AssemblyLinearVelocity = Vector3.new(0, 0.4, 0)
-        realHrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-        realHrp.CFrame = CFrame.new(pHrp.Position.X, deepY, pHrp.Position.Z) * (pHrp.CFrame - pHrp.CFrame.Position)
+realHrp.CFrame = CFrame.new(
+    pHrp.Position.X,
+    voidY,
+    pHrp.Position.Z
+) * (pHrp.CFrame - pHrp.CFrame.Position)
     end)
     return true
 end
