@@ -8,8 +8,8 @@ local UserInputService = game:GetService("UserInputService")
 local Player = Players.LocalPlayer
 
 -- Ссылки на твои скрипты (скобки заменены на %28 и %29 для надежности)
-local URL_MOBILE = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Promt_hacker%282%29mobile.txt"
-local URL_PC = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Promt_hacker%282%29pc.txt"
+local URL_MOBILE = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Promt_hacker(2)mobile.txt"
+local URL_PC = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Promt_hacker(2)pc.txt"
 
 -- Создаем UI
 local ScreenGui = Instance.new("ScreenGui")
