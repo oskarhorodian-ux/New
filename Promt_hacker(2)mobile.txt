@@ -5883,6 +5883,7 @@ local function startBendyDive(hudBtn)
         end
     end)
 
+    local bob = 0
     bendyConnHeartbeat = RunService.Heartbeat:Connect(function()
         if not bendyDiveActive then return end
         if _G.ScriptDestroyed or not char.Parent or not realHrp.Parent or not proxy.Parent or realHum.Health <= 0 then
@@ -5895,26 +5896,22 @@ local function startBendyDive(hudBtn)
             return
         end
 
-     
         pHum.WalkSpeed = realHum.WalkSpeed
         pHum:Move(realHum.MoveDirection, false)
-
         if realHum.Jump then
             pHum.Jump = true
         end
+local voidY = workspace.FallenPartsDestroyHeight + 5
 
-        local voidY = workspace.FallenPartsDestroyHeight + 5
+realHum:ChangeState(Enum.HumanoidStateType.Physics)
+realHrp.AssemblyLinearVelocity = Vector3.zero
+realHrp.AssemblyAngularVelocity = Vector3.zero
 
-        realHum:ChangeState(Enum.HumanoidStateType.Physics)
-        realHrp.AssemblyLinearVelocity = Vector3.zero
-        realHrp.AssemblyAngularVelocity = Vector3.zero
-
-        realHrp.CFrame = CFrame.new(
-            pHrp.Position.X,
-            voidY,
-            pHrp.Position.Z
-        ) * (pHrp.CFrame - pHrp.CFrame.Position) 
-
+realHrp.CFrame = CFrame.new(
+    pHrp.Position.X,
+    voidY,
+    pHrp.Position.Z
+) * (pHrp.CFrame - pHrp.CFrame.Position)
     end)
     return true
 end
