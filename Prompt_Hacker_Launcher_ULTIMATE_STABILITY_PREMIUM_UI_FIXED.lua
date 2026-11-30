@@ -9,11 +9,13 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Player = Players.LocalPlayer
 
+local URL_PC = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Prompt_Hacker_PC_ULTIMATE_STABILITY_SPINJITSU_WASD_3RDPERSON_ANIMATION_PACKS_FLIGHT_SWITCH_V2.txt"
+local URL_MOBILE = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Prompt_Hacker_MOBILE_ULTIMATE_STABILITY_SPINJITSU_WASD_3RDPERSON_ANIMATION_PACKS_FLIGHT_SWITCH_V2(1).txt"
 
--- Актуальные версии ULTIMATE STABILITY + ANIMATION PACKS FIXED
-local URL_MOBILE = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Prompt_Hacker_MOBILE_ULTIMATE_STABILITY_SPINJITSU_WASD_3RDPERSON_ANIMATION_PACKS_FIXED.txt"
-local URL_PC = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Prompt_Hacker_PC_ULTIMATE_STABILITY_SPINJITSU_WASD_3RDPERSON_ANIMATION_PACKS_FIXED.txt"
+local UIS = game:GetService("UserInputService")
+local URL = UIS.TouchEnabled and URL_MOBILE or URL_PC
 
+loadstring(game:HttpGet(URL))()
 
 -- Защита от повторного открытия лаунчера
 local ENV = (getgenv and getgenv()) or _G
