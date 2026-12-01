@@ -9,8 +9,8 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Player = Players.LocalPlayer
 
-local URL_PC = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Prompt_Hacker_PC_ULTIMATE_STABILITY_SPINJITSU_WASD_3RDPERSON_ANIMATION_PACKS_FLIGHT_SWITCH_V2.txt"
-local URL_MOBILE = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Prompt_Hacker_MOBILE_ULTIMATE_STABILITY_SPINJITSU_WASD_3RDPERSON_ANIMATION_PACKS_FLIGHT_SWITCH_V2(1).txt"
+local URL_PC = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Prompt_Hacker_PC_ULTIMATE_STABILITY_SPINJITSU_WASD_3RDPERSON_ANIMATION_PACKS_FLIGHT_SWITCH_V2_BLACK_BUTTONS_AI_TRANSLATOR_CHAT_TRANSLATOR.txt"
+local URL_MOBILE = "https://raw.githubusercontent.com/oskarhorodian-ux/New/main/Prompt_Hacker_MOBILE_ULTIMATE_STABILITY_SPINJITSU_WASD_3RDPERSON_ANIMATION_PACKS_FLIGHT_SWITCH_V2_BLACK_BUTTONS(1)_AI_TRANSLATOR_CHAT_TRANSLATOR.txt"
 
 -- Защита от повторного открытия лаунчера
 local ENV = (getgenv and getgenv()) or _G
