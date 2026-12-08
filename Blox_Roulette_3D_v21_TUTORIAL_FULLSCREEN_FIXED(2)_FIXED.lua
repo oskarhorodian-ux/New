@@ -3611,6 +3611,51 @@ local function Launch3DBuckshot()
             end)
         end
 
+        -- ПРЕДЗАГРУЗКА: заранее наполняем кэш переводами уже существующих надписей.
+        -- Работает в фоне, поэтому запуск игры и интерфейс не блокируются.
+        local preloadSources, preloadSeen = {}, {}
+        for _, obj in ipairs(ScreenGui:GetDescendants()) do
+            if (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox"))
+                and obj ~= langStatus and obj ~= langTitle and obj ~= TranslateBtn
+                and not obj:GetAttribute("SkipAutoTranslate") and not obj.RichText then
+                local source = obj:GetAttribute("TranslationOriginal") or obj.Text
+                if shouldTranslate(source) and not preloadSeen[source] then
+                    preloadSeen[source] = true
+                    table.insert(preloadSources, source)
+                end
+            end
+        end
+
+        local preloadQueue = {}
+        for _, language in ipairs(languages) do
+            if language.code ~= "ru" then
+                for _, source in ipairs(preloadSources) do
+                    local key = language.code .. "|" .. source
+                    if not translationCache[key] then
+                        table.insert(preloadQueue, {source = source, target = language.code})
+                    end
+                end
+            end
+        end
+
+        local preloadDone = 0
+        local preloadTotal = #preloadQueue
+        local preloadNext = 1
+        local preloadWorkers = math.min(3, #preloadQueue)
+        for worker = 1, preloadWorkers do
+            task.spawn(function()
+                while preloadNext <= preloadTotal do
+                    local item = preloadQueue[preloadNext]
+                    preloadNext += 1
+                    if item then
+                        pcall(translateRequest, item.source, item.target)
+                        preloadDone += 1
+                        task.wait(0.18) -- ограничиваем частоту запросов, чтобы не перегружать переводчик
+                    end
+                end
+            end)
+        end
+
         -- Новые элементы интерфейса (например, магазин/подсказки) также переводятся при их создании.
         ScreenGui.DescendantAdded:Connect(function(obj)
             if selectedLanguage == "ru" then return end
