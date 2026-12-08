@@ -3545,8 +3545,16 @@ local function Launch3DBuckshot()
             return true
         end
 
+        local function isLanguageSelectorText(obj)
+            return obj == langTitle or obj == langStatus or obj == TranslateBtn
+                or (obj and obj:IsDescendantOf(langScroll))
+        end
+
         local function translateObject(obj, target)
             if not obj or not obj.Parent or not (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then return end
+            -- Названия языков в списке всегда остаются на родном языке:
+            -- Русский, English, Deutsch, Español и т.д.
+            if isLanguageSelectorText(obj) then return end
             if obj:GetAttribute("SkipAutoTranslate") or obj.RichText then return end
             local current = obj.Text
             local original = obj:GetAttribute("TranslationOriginal")
@@ -3599,7 +3607,7 @@ local function Launch3DBuckshot()
             task.spawn(function()
                 for _, obj in ipairs(ScreenGui:GetDescendants()) do
                     if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-                        if obj ~= langStatus and obj ~= langTitle and obj ~= TranslateBtn then
+                        if not isLanguageSelectorText(obj) then
                             total += 1
                             local ok = pcall(translateObject, obj, target)
                             if not ok then failed += 1 end
@@ -3659,7 +3667,8 @@ local function Launch3DBuckshot()
         -- Новые элементы интерфейса (например, магазин/подсказки) также переводятся при их создании.
         ScreenGui.DescendantAdded:Connect(function(obj)
             if selectedLanguage == "ru" then return end
-            if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+            if (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox"))
+                and not isLanguageSelectorText(obj) then
                 task.defer(function()
                     if obj.Parent then pcall(translateObject, obj, selectedLanguage) end
                 end)
