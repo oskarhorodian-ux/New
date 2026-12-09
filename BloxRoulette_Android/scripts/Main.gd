@@ -255,6 +255,8 @@ func _refresh() -> void:
 	if not GameManager.game_active:
 		shoot_dealer_button.disabled = true
 		shoot_self_button.disabled = true
+	if shop_panel and shop_panel.visible:
+		_refresh_shop()
 
 func _show_message(message: String) -> void:
 	if table_scene:
@@ -403,6 +405,8 @@ func _toggle_rules() -> void:
 
 func _toggle_shop() -> void:
 	shop_panel.visible = not shop_panel.visible
+	if shop_panel.visible:
+		rules_panel.visible = false
 	if shop_panel.visible:
 		_refresh_shop()
 
