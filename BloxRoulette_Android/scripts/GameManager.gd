@@ -435,6 +435,14 @@ func equip_cosmetic(category: String, item_id: String) -> bool:
 	state_changed.emit()
 	return true
 
+func surrender_last_chance() -> void:
+	if not last_chance_available:
+		return
+	last_chance_available = false
+	pro_coins = 0
+	_log("Ты сдался. Можно начать новую игру.")
+	state_changed.emit()
+
 func _save() -> void:
 	SaveSystem.save_progress(progress)
 
