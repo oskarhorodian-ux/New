@@ -1,5 +1,7 @@
 extends Control
 
+const CosmeticDB = preload("res://scripts/Cosmetics.gd")
+
 var title_label: Label
 var status_label: Label
 var hp_label: Label
