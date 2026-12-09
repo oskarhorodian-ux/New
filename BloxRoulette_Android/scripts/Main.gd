@@ -186,7 +186,15 @@ func _make_button(text_value: String) -> Button:
 func _refresh() -> void:
 	if not is_inside_tree():
 		return
-	status_label.text = "РАУНД %d / 3    •    %s" % [GameManager.round_number, "ТВОЙ ХОД" if GameManager.current_turn == "player" else "ХОД ДИЛЕРА"]
+	var turn_status := "ТВОЙ ХОД" if GameManager.current_turn == "player" else "ХОД ДИЛЕРА"
+	if not GameManager.game_active:
+		if GameManager.player_won:
+			turn_status = "ПОБЕДА"
+		elif GameManager.last_chance_available:
+			turn_status = "ПОРАЖЕНИЕ • ПОСЛЕДНИЙ ШАНС"
+		else:
+			turn_status = "ГОТОВ К ИГРЕ"
+	status_label.text = "РАУНД %d / 3    •    %s" % [GameManager.round_number, turn_status]
 	stats_label.text = "МОНЕТЫ: %d    •    ПОБЕДЫ: %d    •    СЕРИЯ: %d / %d%s" % [int(GameManager.progress.get("coins", 0)), int(GameManager.progress.get("wins", 0)), int(GameManager.progress.get("streak", 0)), int(GameManager.progress.get("best", 0)), ("    •    PRO БАНК: %d" % GameManager.pro_coins) if GameManager.pro_mode and GameManager.pro_coins > 0 else ""]
 	if last_seen_turn != GameManager.current_turn or last_seen_round != GameManager.round_number:
 		last_seen_turn = GameManager.current_turn
