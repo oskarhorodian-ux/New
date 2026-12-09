@@ -18,9 +18,22 @@ func _ready() -> void:
 	_refresh()
 
 func _build_ui() -> void:
+	var viewport_container := SubViewportContainer.new()
+	viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	viewport_container.stretch = true
+	viewport_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(viewport_container)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport_container.add_child(viewport)
+	var table_scene := load("res://scenes/TableScene.tscn").instantiate()
+	viewport.add_child(table_scene)
+
 	var bg := ColorRect.new()
-	bg.color = Color("#171414")
+	bg.color = Color(0.035, 0.03, 0.03, 0.24)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 
 	var root := VBoxContainer.new()
