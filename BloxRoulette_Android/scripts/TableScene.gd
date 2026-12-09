@@ -14,6 +14,7 @@ func _ready() -> void:
 	_build_table()
 	_build_dealer()
 	_build_props()
+	_build_item_showcase()
 	_build_lighting()
 	_start_dealer_idle()
 
@@ -104,7 +105,12 @@ func _build_dealer() -> void:
 	dealer_root.position = Vector3(0, 0, -2.35)
 	add_child(dealer_root)
 
-	_box(dealer_root, Vector3(1.0, 0.92, 0.48), Vector3(0, 1.45, 0), coat)
+	# Layered shoulders and coat give the Dealer a clearer seated silhouette.
+	_box(dealer_root, Vector3(1.42, 0.34, 0.56), Vector3(0, 1.78, 0.02), coat)
+	_box(dealer_root, Vector3(0.82, 0.88, 0.48), Vector3(0, 1.38, 0.02), coat)
+	var lapel := _mat(Color("#29272a"), 0.72)
+	_box(dealer_root, Vector3(0.12, 0.62, 0.035), Vector3(-0.16, 1.49, 0.27), lapel)
+	_box(dealer_root, Vector3(0.12, 0.62, 0.035), Vector3(0.16, 1.49, 0.27), lapel)
 
 	dealer_head = Node3D.new()
 	dealer_head.name = "HeadPivot"
@@ -114,6 +120,12 @@ func _build_dealer() -> void:
 	_box(dealer_head, Vector3(0.48, 0.2, 0.12), Vector3(0, -0.03, 0.30), mask)
 	_sphere(dealer_head, 0.045, Vector3(-0.13, 0.03, 0.31), mask)
 	_sphere(dealer_head, 0.045, Vector3(0.13, 0.03, 0.31), mask)
+	# Original brimmed hat and a subtle metallic pin.
+	var hat := _mat(Color("#080809"), 0.42)
+	_cylinder(dealer_head, 0.39, 0.09, Vector3(0, 0.31, 0), hat)
+	_cylinder(dealer_head, 0.25, 0.25, Vector3(0, 0.43, 0), hat)
+	var pin := _mat(Color("#9b7447"), 0.28, 0.7)
+	_sphere(dealer_head, 0.035, Vector3(0.16, 0.43, 0.22), pin)
 
 	dealer_left_arm = Node3D.new()
 	dealer_left_arm.position = Vector3(-0.57, 1.76, 0.10)
@@ -237,3 +249,54 @@ func play_dealer_hit() -> void:
 	t.tween_property(dealer_root, "position:x", original_x + 0.075, 0.045)
 	t.tween_property(dealer_root, "position:x", original_x - 0.045, 0.05)
 	t.tween_property(dealer_root, "position:x", original_x, 0.07)
+
+
+func _build_item_showcase() -> void:
+	# Nine original, low-poly item silhouettes arranged along the Dealer's side.
+	var brass := _mat(Color("#a9824f"), 0.32, 0.58)
+	var steel := _mat(Color("#55585a"), 0.3, 0.72)
+	var ivory := _mat(Color("#c5b69d"), 0.82)
+	var glass := _mat(Color("#789b9a", 0.72), 0.18, 0.25)
+	var base := _mat(Color("#151718"), 0.52)
+	for i in range(9):
+		var x := -1.72 + float(i) * 0.43
+		_box(self, Vector3(0.34, 0.045, 0.34), Vector3(x, 1.045, -1.43), base)
+		match i:
+			0: # Magnifying glass
+				var ring := _torus(self, 0.105, 0.025, Vector3(x, 1.13, -1.43), brass)
+				_box(self, Vector3(0.035, 0.035, 0.15), Vector3(x + 0.11, 1.12, -1.52), brass)
+			1: # Screwdriver
+				_box(self, Vector3(0.045, 0.045, 0.23), Vector3(x, 1.12, -1.43), steel)
+				_box(self, Vector3(0.09, 0.06, 0.09), Vector3(x, 1.16, -1.33), ivory)
+			2: # Handsaw token
+				_box(self, Vector3(0.22, 0.035, 0.09), Vector3(x, 1.12, -1.43), steel)
+				_box(self, Vector3(0.07, 0.05, 0.12), Vector3(x - 0.12, 1.13, -1.43), brass)
+			3: # Handcuffs
+				_torus(self, 0.075, 0.018, Vector3(x - 0.055, 1.13, -1.43), steel)
+				_torus(self, 0.075, 0.018, Vector3(x + 0.055, 1.13, -1.43), steel)
+			4: # Cigarettes
+				for j in range(3):
+					_box(self, Vector3(0.035, 0.035, 0.19), Vector3(x - 0.07 + float(j) * 0.07, 1.12, -1.43), ivory)
+			5: # Inverter
+				_cylinder(self, 0.09, 0.055, Vector3(x, 1.13, -1.43), brass)
+				_sphere(self, 0.035, Vector3(x, 1.18, -1.43), glass)
+			6: # Burner phone
+				_box(self, Vector3(0.12, 0.035, 0.21), Vector3(x, 1.12, -1.43), steel)
+				_box(self, Vector3(0.075, 0.008, 0.13), Vector3(x, 1.143, -1.43), glass)
+			7: # Expired medicine
+				_cylinder(self, 0.065, 0.17, Vector3(x, 1.20, -1.43), ivory)
+				_cylinder(self, 0.07, 0.035, Vector3(x, 1.30, -1.43), brass)
+			8: # Adrenaline
+				_cylinder(self, 0.045, 0.22, Vector3(x, 1.21, -1.43), glass)
+				_cylinder(self, 0.055, 0.045, Vector3(x, 1.34, -1.43), brass)
+
+func _torus(parent: Node3D, radius: float, tube_radius: float, pos: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = maxf(0.01, radius - tube_radius)
+	mesh.outer_radius = radius + tube_radius
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.material_override = material
+	parent.add_child(node)
+	return node
