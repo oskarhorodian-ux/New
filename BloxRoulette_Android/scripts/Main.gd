@@ -33,6 +33,15 @@ func _ready() -> void:
 	GameManager.game_finished.connect(_on_game_finished)
 	_refresh()
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if rules_panel and rules_panel.visible:
+			rules_panel.visible = false
+			get_viewport().set_input_as_handled()
+		elif shop_panel and shop_panel.visible:
+			shop_panel.visible = false
+			get_viewport().set_input_as_handled()
+
 func _build_ui() -> void:
 	var viewport_container := SubViewportContainer.new()
 	viewport_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
