@@ -13,6 +13,7 @@ var shoot_self_button: Button
 var shoot_dealer_button: Button
 var pro_mode_button: Button
 var new_game_button: Button
+var surrender_button: Button
 var shop_button: Button
 var shop_panel: PanelContainer
 var shop_items_box: VBoxContainer
@@ -155,6 +156,11 @@ func _build_ui() -> void:
 		message_label.clear()
 		GameManager.start_new_game())
 	bottom.add_child(new_game_button)
+	surrender_button = _make_button("СДАТЬСЯ")
+	surrender_button.custom_minimum_size = Vector2(150, 54)
+	surrender_button.visible = false
+	surrender_button.pressed.connect(func(): GameManager.surrender_last_chance())
+	bottom.add_child(surrender_button)
 	shop_button = _make_button("МАГАЗИН")
 	shop_button.pressed.connect(_toggle_shop)
 	bottom.add_child(shop_button)
@@ -207,8 +213,9 @@ func _refresh() -> void:
 	if table_scene and table_scene.has_method("set_cosmetics"):
 		table_scene.set_cosmetics(str(GameManager.progress.get("equipped_gun", "classic")), str(GameManager.progress.get("equipped_accessory", "")))
 	pro_mode_button.text = "PRO DEALER: ВКЛ" if GameManager.pro_mode else "PRO DEALER: ВЫКЛ"
-	new_game_button.text = "ПОСЛЕДНИЙ ШАНС" if GameManager.last_chance_available else "НОВАЯ ИГРА"
+	new_game_button.text = "ПОСЛЕДНИЙ ШАНС?" if GameManager.last_chance_available else "НОВАЯ ИГРА"
 	new_game_button.disabled = GameManager.game_active
+	surrender_button.visible = GameManager.last_chance_available
 	pro_mode_button.disabled = GameManager.game_active
 	var can_act := GameManager.game_active and GameManager.current_turn == "player"
 	shoot_dealer_button.disabled = not can_act
