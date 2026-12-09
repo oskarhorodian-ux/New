@@ -15,6 +15,7 @@ var pro_mode_button: Button
 var new_game_button: Button
 var surrender_button: Button
 var shop_button: Button
+var sound_button: Button
 var shop_panel: PanelContainer
 var shop_items_box: VBoxContainer
 var shop_category := "gun"
@@ -164,6 +165,10 @@ func _build_ui() -> void:
 	shop_button = _make_button("МАГАЗИН")
 	shop_button.pressed.connect(_toggle_shop)
 	bottom.add_child(shop_button)
+	sound_button = _make_button("ЗВУК: ВКЛ")
+	sound_button.custom_minimum_size = Vector2(150, 54)
+	sound_button.pressed.connect(_toggle_sound)
+	bottom.add_child(sound_button)
 	_build_shop_panel()
 
 func _make_button(text_value: String) -> Button:
@@ -221,6 +226,9 @@ func _refresh() -> void:
 	if table_scene and table_scene.has_method("set_cosmetics"):
 		table_scene.set_cosmetics(str(GameManager.progress.get("equipped_gun", "classic")), str(GameManager.progress.get("equipped_accessory", "")))
 	pro_mode_button.text = "PRO DEALER: ВКЛ" if GameManager.pro_mode else "PRO DEALER: ВЫКЛ"
+	sound_button.text = "ЗВУК: ВКЛ" if bool(GameManager.progress.get("sfx_enabled", true)) else "ЗВУК: ВЫКЛ"
+	if table_scene and table_scene.has_method("set_audio_enabled"):
+		table_scene.set_audio_enabled(bool(GameManager.progress.get("sfx_enabled", true)))
 	new_game_button.text = "ПОСЛЕДНИЙ ШАНС?" if GameManager.last_chance_available else "НОВАЯ ИГРА"
 	new_game_button.disabled = GameManager.game_active
 	surrender_button.visible = GameManager.last_chance_available
@@ -344,7 +352,7 @@ func _refresh_shop() -> void:
 		var clear_button := _make_button("СНЯТЬ" if equipped != "" else "ВЫБРАНО")
 		clear_button.custom_minimum_size = Vector2(125, 40)
 		clear_button.disabled = equipped == ""
-		clear_button.pressed.connect(func(): GameManager.equip_cosmetic("dealer", ""))
+		clear_button.pressed.connect(_on_clear_accessory_pressed)
 		clear_row.add_child(clear_button)
 	for item_id in catalogue.keys():
 		var item: Dictionary = catalogue[item_id]
@@ -375,4 +383,13 @@ func _on_shop_item_pressed(item_id: String) -> void:
 	else:
 		if not GameManager.buy_cosmetic(shop_category, item_id):
 			_show_message("Недостаточно монет для покупки.")
+	_refresh_shop()
+
+func _toggle_sound() -> void:
+	GameManager.progress["sfx_enabled"] = not bool(GameManager.progress.get("sfx_enabled", true))
+	GameManager._save()
+	_refresh()
+
+func _on_clear_accessory_pressed() -> void:
+	GameManager.equip_cosmetic("dealer", "")
 	_refresh_shop()
