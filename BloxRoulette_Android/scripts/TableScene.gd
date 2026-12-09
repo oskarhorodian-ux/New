@@ -10,6 +10,7 @@ var dealer_right_arm: Node3D
 var effect_light: OmniLight3D
 var dealer_root: Node3D
 var idle_tween: Tween
+var breath_tween: Tween
 var shell_visuals: Array[MeshInstance3D] = []
 var player_turn_light: OmniLight3D
 var dealer_turn_light: OmniLight3D
@@ -158,12 +159,17 @@ func _build_dealer() -> void:
 	_sphere(dealer_right_arm, 0.13, Vector3(0.06, -0.65, -0.08), skin)
 
 func _start_dealer_idle() -> void:
-	if dealer_head == null:
+	if dealer_head == null or dealer_root == null:
 		return
 	idle_tween = create_tween().set_loops()
 	idle_tween.tween_property(dealer_head, "rotation:y", deg_to_rad(5.0), 1.8)
 	idle_tween.tween_property(dealer_head, "rotation:y", deg_to_rad(-5.0), 2.1)
 	idle_tween.tween_property(dealer_head, "rotation:y", 0.0, 1.4)
+	# Very subtle breathing keeps the seated Dealer from looking static.
+	breath_tween = create_tween().set_loops()
+	breath_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	breath_tween.tween_property(dealer_root, "position:y", 0.022, 1.35)
+	breath_tween.tween_property(dealer_root, "position:y", 0.0, 1.35)
 
 func play_player_turn() -> void:
 	_play_sfx("turn")
