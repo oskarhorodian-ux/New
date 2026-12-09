@@ -206,3 +206,34 @@ func _build_lighting() -> void:
 	fill.light_energy = 170.0
 	fill.omni_range = 7.0
 	add_child(fill)
+
+
+func play_dealer_shot_effect() -> void:
+	if dealer_right_arm == null:
+		return
+	var arm_tween := create_tween()
+	arm_tween.tween_property(dealer_right_arm, "rotation:x", deg_to_rad(-52.0), 0.12)
+	arm_tween.tween_property(dealer_right_arm, "rotation:x", deg_to_rad(8.0), 0.08)
+	arm_tween.tween_property(dealer_right_arm, "rotation:x", 0.0, 0.2)
+	var flash := OmniLight3D.new()
+	flash.light_color = Color("#ffc58a")
+	flash.light_energy = 2.2
+	flash.omni_range = 2.6
+	flash.position = Vector3(0.42, 1.42, -1.72)
+	add_child(flash)
+	var flash_tween := create_tween()
+	flash_tween.tween_property(flash, "light_energy", 0.0, 0.16)
+	flash_tween.tween_callback(flash.queue_free)
+	var original := camera.position
+	var shake := create_tween()
+	shake.tween_property(camera, "position", original + Vector3(0.009, -0.006, 0.0), 0.035)
+	shake.tween_property(camera, "position", original, 0.075)
+
+func play_dealer_hit() -> void:
+	if dealer_root == null:
+		return
+	var original_x := dealer_root.position.x
+	var t := create_tween()
+	t.tween_property(dealer_root, "position:x", original_x + 0.075, 0.045)
+	t.tween_property(dealer_root, "position:x", original_x - 0.045, 0.05)
+	t.tween_property(dealer_root, "position:x", original_x, 0.07)
