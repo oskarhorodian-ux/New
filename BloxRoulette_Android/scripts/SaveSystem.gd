@@ -19,7 +19,7 @@ static func load_progress() -> Dictionary:
 	if result != OK:
 		result = cfg.load(BACKUP_PATH)
 	if result != OK:
-		return {"coins": 0, "wins": 0, "games": 0, "streak": 0, "best": 0}
+		return {"coins": 0, "wins": 0, "games": 0, "streak": 0, "best": 0, "sfx_enabled": true}
 	return {
 		"coins": int(cfg.get_value("progress", "coins", 0)),
 		"wins": int(cfg.get_value("progress", "wins", 0)),
@@ -29,5 +29,6 @@ static func load_progress() -> Dictionary:
 		"owned_guns": cfg.get_value("progress", "owned_guns", ["classic"]),
 		"owned_accessories": cfg.get_value("progress", "owned_accessories", []),
 		"equipped_gun": str(cfg.get_value("progress", "equipped_gun", "classic")),
-		"equipped_accessory": str(cfg.get_value("progress", "equipped_accessory", ""))
+		"equipped_accessory": str(cfg.get_value("progress", "equipped_accessory", "")),
+		"sfx_enabled": bool(cfg.get_value("progress", "sfx_enabled", true))
 	}
