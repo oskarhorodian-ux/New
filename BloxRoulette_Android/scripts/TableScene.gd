@@ -579,9 +579,18 @@ func set_cosmetics(gun_skin_id: String, accessory_id: String) -> void:
 func _animate_player_action(kind: String) -> void:
 	if player_hands == null:
 		return
-	var distance := 0.10 if kind == "shot" else 0.055
-	var duration := 0.07 if kind == "shot" else 0.14
+	var is_shot := kind == "shot"
+	var distance := 0.10 if is_shot else 0.055
+	var duration := 0.07 if is_shot else 0.14
 	var start := player_hands.position
 	var tween := create_tween()
 	tween.tween_property(player_hands, "position", start + Vector3(0, -distance, distance * 0.45), duration)
 	tween.tween_property(player_hands, "position", start, duration * 1.7)
+	if gun_root:
+		var gun_start := gun_root.position
+		var gun_rotation := gun_root.rotation_degrees
+		var gun_tween := create_tween()
+		gun_tween.tween_property(gun_root, "position", gun_start + Vector3(0, -distance * 0.55, distance), duration)
+		gun_tween.parallel().tween_property(gun_root, "rotation_degrees", gun_rotation + Vector3(-5.0 if is_shot else -2.0, 0, 0), duration)
+		gun_tween.tween_property(gun_root, "position", gun_start, duration * 1.7)
+		gun_tween.parallel().tween_property(gun_root, "rotation_degrees", gun_rotation, duration * 1.7)
