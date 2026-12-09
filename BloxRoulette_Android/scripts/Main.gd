@@ -152,6 +152,8 @@ func _refresh() -> void:
 	hp_label.text = "ТЫ  %d/%d     |     ДИЛЕР  %d/%d" % [GameManager.player_hp, GameManager.player_max_hp, GameManager.dealer_hp, GameManager.dealer_max_hp]
 	var live_known := "?" if GameManager.known_current_shell == "" else ("боевой" if GameManager.known_current_shell == "live" else "холостой")
 	shells_label.text = "Патронов в зарядке: %d    •    Текущий: %s" % [GameManager.shells.size(), live_known]
+	if table_scene and table_scene.has_method("set_game_state"):
+		table_scene.set_game_state(GameManager.current_turn, GameManager.shells.size(), GameManager.game_active)
 	var can_act := GameManager.game_active and GameManager.current_turn == "player"
 	shoot_dealer_button.disabled = not can_act
 	shoot_self_button.disabled = not can_act
