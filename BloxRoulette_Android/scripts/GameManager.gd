@@ -52,6 +52,7 @@ func start_new_game() -> void:
 	pro_coins = 0
 	_start_round()
 	_log("Матч начался. Раунд 1 из 3.")
+	_save()
 	state_changed.emit()
 
 func _start_round() -> void:
