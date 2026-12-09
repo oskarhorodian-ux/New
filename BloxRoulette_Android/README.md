@@ -17,14 +17,15 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 - Shared randomized health per round and live/blank shell loading.
 - v21 economy: round rewards (50 × round), final-game reward (300 base), +25% streak bonus, streak reset on defeat, and best-streak tracking.
 - Turn handling, including the blank-shell extra turn when shooting yourself.
-- The nine v21 item types: magnifying glass, screwdriver, handsaw, handcuffs, cigarettes, inverter, burner phone, expired medicine and adrenaline.
-- Basic Dealer decision logic plus an optional PRO Dealer mode: one extra Dealer item, more aggressive item use, strategic shell inversion, and doubled match payout including banked round rewards.
+- The nine v21 item types: magnifying glass, screwdriver, handsaw, handcuffs, cigarettes, inverter, burner phone, expired medicine and adrenaline. Burner Phone knowledge is remembered as shells advance.
+- Dealer decision logic plus optional PRO Dealer mode: one extra Dealer item, more aggressive item use, strategic shell inversion, and doubled match payout including banked round rewards.
+- Last Chance restart state after defeat; the original Roblox-only character-death side effect is intentionally not carried into the standalone game.
 - Local progress save file using Godot's `user://` storage, including coins, wins, games, current streak and best streak.
 - Touch-friendly landscape HUD with scrollable inventory, round/health/shell status, local coin/win counters and large action buttons.
 - First-person player forearms with short action animations; generated sound effects are cached after first use to reduce repeat allocations.
 
 ## Not finished yet
-This is the first gameplay and 3D-scene prototype, not a finished 3D game or APK. The current Dealer, hands and table are procedural placeholder geometry rather than final authored models. The port still needs a Godot runtime test, balancing against every v21 edge case, full item interaction polish, final art/audio, and Android export verification. Cosmetics/shop progression from the Roblox source are not yet ported. The Android project is not an APK yet. The source currently contains no borrowed Buckshot Roulette assets.
+This is the first gameplay and 3D-scene prototype, not a finished 3D game or APK. The current Dealer, hands and table are procedural placeholder geometry rather than final authored models. The port still needs a Godot runtime test, balancing against every v21 edge case, cosmetic shop/skin progression, full item interaction polish, final authored art/audio, and Android export verification. The Android project is not an APK yet. The source currently contains no borrowed Buckshot Roulette assets.
 
 ## Validation status\nThe repository source has not yet been run in the Godot editor or on an Android device. Do not treat the current source as a tested release. Before APK delivery, open with Godot 4.3+, resolve any parser/runtime issues, install Android export templates and SDK/JDK, export a debug APK, and test it on a physical device.\n\n## Important
 The game uses fictional, non-real-world mechanics. No real-money wagering or cashout is implemented.
