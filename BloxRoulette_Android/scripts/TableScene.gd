@@ -213,9 +213,7 @@ func play_item_effect() -> void:
 	t.tween_callback(glow.queue_free)
 
 func _build_props() -> void:
-	var brass := _mat(Color("#b18a52"), 0.28, 0.62)
 	var dark_metal := _mat(Color("#343333"), 0.35, 0.72)
-	var paper := _mat(Color("#b6a48b"), 0.88)
 	# Shell tray; the live shell meshes are built and updated separately.
 	_box(self, Vector3(1.15, 0.055, 0.42), Vector3(0, 1.045, -0.82), dark_metal)
 	# Small item cards at the player's side of the table.
