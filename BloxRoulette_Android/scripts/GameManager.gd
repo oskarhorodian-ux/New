@@ -414,8 +414,6 @@ func buy_cosmetic(category: String, item_id: String) -> bool:
 	progress["coins"] = coins - price
 	owned.append(item_id)
 	progress[owned_key] = owned
-	_save()
-	state_changed.emit()
 	return equip_cosmetic(category, item_id)
 
 func equip_cosmetic(category: String, item_id: String) -> bool:
