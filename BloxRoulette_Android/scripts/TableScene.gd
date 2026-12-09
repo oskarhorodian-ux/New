@@ -214,6 +214,7 @@ func play_item_effect() -> void:
 
 func _build_props() -> void:
 	var dark_metal := _mat(Color("#343333"), 0.35, 0.72)
+	var paper := _mat(Color("#b8aa91"), 0.94)
 	# Shell tray; the live shell meshes are built and updated separately.
 	_box(self, Vector3(1.15, 0.055, 0.42), Vector3(0, 1.045, -0.82), dark_metal)
 	# Small item cards at the player's side of the table.
