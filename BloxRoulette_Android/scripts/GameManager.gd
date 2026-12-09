@@ -6,6 +6,7 @@ signal game_finished(won: bool)
 
 const ItemDB = preload("res://scripts/Items.gd")
 const AI = preload("res://scripts/DealerAI.gd")
+const CosmeticDB = preload("res://scripts/Cosmetics.gd")
 
 var progress: Dictionary = {}
 var round_number := 1
@@ -42,6 +43,12 @@ func _ready() -> void:
 	progress = SaveSystem.load_progress()
 	progress["streak"] = int(progress.get("streak", 0))
 	progress["best"] = int(progress.get("best", 0))
+	progress["owned_guns"] = progress.get("owned_guns", ["classic"])
+	progress["owned_accessories"] = progress.get("owned_accessories", [])
+	if not progress["owned_guns"].has("classic"):
+		progress["owned_guns"].append("classic")
+	progress["equipped_gun"] = str(progress.get("equipped_gun", "classic"))
+	progress["equipped_accessory"] = str(progress.get("equipped_accessory", ""))
 
 func start_new_game() -> void:
 	round_number = 1
@@ -387,6 +394,38 @@ func _award_round(completed_round: int) -> void:
 		progress["coins"] = int(progress.get("coins", 0)) + reward
 		_log("Награда за раунд: %d монет." % reward)
 		_save()
+
+func buy_cosmetic(category: String, item_id: String) -> bool:
+	var item: Dictionary = CosmeticDB.get_item(category, item_id)
+	if item.is_empty():
+		return false
+	var owned_key := "owned_guns" if category == "gun" else "owned_accessories"
+	var owned: Array = progress.get(owned_key, [])
+	if owned.has(item_id):
+		return equip_cosmetic(category, item_id)
+	var price := int(item.get("price", 0))
+	var coins := int(progress.get("coins", 0))
+	if coins < price:
+		return false
+	progress["coins"] = coins - price
+	owned.append(item_id)
+	progress[owned_key] = owned
+	_save()
+	state_changed.emit()
+	return equip_cosmetic(category, item_id)
+
+func equip_cosmetic(category: String, item_id: String) -> bool:
+	var item: Dictionary = CosmeticDB.get_item(category, item_id)
+	if item.is_empty():
+		return false
+	var owned_key := "owned_guns" if category == "gun" else "owned_accessories"
+	var owned: Array = progress.get(owned_key, [])
+	if not owned.has(item_id):
+		return false
+	progress["equipped_gun" if category == "gun" else "equipped_accessory"] = item_id
+	_save()
+	state_changed.emit()
+	return true
 
 func _save() -> void:
 	SaveSystem.save_progress(progress)
