@@ -226,9 +226,13 @@ func _apply_item(owner: String, item_id: String) -> void:
 			if is_player:
 				known_current_shell = shells[0]
 				player_known_shells[0] = shells[0]
+				dealer_known_shells.erase(0)
+				dealer_known_current_shell = ""
 			else:
 				dealer_known_current_shell = shells[0]
 				dealer_known_shells[0] = shells[0]
+				player_known_shells.erase(0)
+				known_current_shell = ""
 			_log("%s меняет тип текущего патрона." % _owner_name(owner))
 		"burner_phone":
 			if shells.size() > 1:
