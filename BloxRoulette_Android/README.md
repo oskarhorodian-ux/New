@@ -18,14 +18,14 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 - v21 economy: round rewards (50 × round), final-game reward (300 base), +25% streak bonus, streak reset on defeat, and best-streak tracking. PRO mode credits round rewards immediately and banks an additional payout for a full-match win.
 - Turn handling, including the blank-shell extra turn when shooting yourself. If the Dealer ends a round during the Dealer's turn, the Dealer automatically opens the next round; if the player ends it, the player opens next.
 - The nine v21 item types: magnifying glass, screwdriver, handsaw, handcuffs, cigarettes, inverter, burner phone, expired medicine and adrenaline. Burner Phone knowledge is remembered as shells advance and shown in the HUD.
-- Dealer decision logic plus optional PRO Dealer mode: one extra Dealer item, more aggressive item use, strategic shell inversion, and doubled match payout including banked round rewards.
+- Dealer decision logic uses known shells, healing, shell manipulation, handcuffs, the phone, handsaw and Adrenaline; optional PRO Dealer mode adds one item, improves decision probabilities and doubles match payout including banked round rewards.
 - Last Chance prompt after defeat with separate restart and surrender actions; surrender returns to the idle game state without carrying over the original Roblox-only character-death side effect.
 - Local progress save file using Godot's `user://` storage, including coins, wins, games, current streak and best streak, with a backup save for recovery.
 - Touch-friendly landscape HUD with scrollable inventory, round/health/shell status, local coin/win counters and large action buttons.
 - In-game rules guide explaining turn flow, all nine items, shell intel and PRO mode.
 - Persistent sound on/off control; the setting is saved locally and can be changed at any time.
 - First-person player forearms and an original cosmetic shotgun model with 12 selectable skins; generated sound effects are cached after first use to reduce repeat allocations.
-- Cosmetic shop with the 12 v21 shotgun skin names/prices and 18 Dealer accessories, coin purchases, ownership, equipment selection, and local persistence. Dealer accessories have original low-poly visual approximations.
+- Cosmetic shop with the 12 v21 shotgun skin names/prices and 18 Dealer accessories, coin purchases, ownership, equipment selection, and local persistence. Dealer accessories have original low-poly visual approximations positioned on the Dealer model.
 
 ## Not finished yet
 This is the first gameplay and 3D-scene prototype, not a finished 3D game or APK. The current Dealer, hands and table are procedural placeholder geometry rather than final authored models. The port still needs a Godot runtime test, balancing against every v21 edge case, final authored character/weapon art, complete accessory-specific model detailing, full item interaction polish, and Android export verification. The Android project is not an APK yet. The source currently contains no borrowed Buckshot Roulette assets.
