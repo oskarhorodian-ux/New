@@ -157,6 +157,10 @@ func _start_dealer_idle() -> void:
 	idle_tween.tween_property(dealer_head, "rotation:y", deg_to_rad(-5.0), 2.1)
 	idle_tween.tween_property(dealer_head, "rotation:y", 0.0, 1.4)
 
+func play_player_turn() -> void:
+	_play_sfx("turn")
+	_animate_player_action("item")
+
 func play_dealer_turn() -> void:
 	_play_sfx("turn")
 	if dealer_head == null:
