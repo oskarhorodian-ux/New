@@ -15,6 +15,6 @@ static func choose_action(game: Node) -> Dictionary:
 	if game.dealer_items.has("handcuffs") and randf() < 0.2:
 		return {"type": "item", "item": "handcuffs"}
 	# If the Dealer knows the current shell is blank, taking the self-shot is safer.
-	if game.known_current_shell != "" and game.known_current_shell == "blank":
+	if game.dealer_known_current_shell != "" and game.dealer_known_current_shell == "blank":
 		return {"type": "shoot_self"}
 	return {"type": "shoot_player"}
