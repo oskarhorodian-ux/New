@@ -1,0 +1,143 @@
+extends Node3D
+
+# Procedural original 3D environment. No Buckshot Roulette models or textures.
+var camera: Camera3D
+
+func _ready() -> void:
+	_build_world()
+	_build_table()
+	_build_dealer()
+	_build_props()
+	_build_lighting()
+
+func _mat(color: Color, roughness: float = 0.82, metallic: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	m.metallic = metallic
+	return m
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.material_override = material
+	parent.add_child(node)
+	return node
+
+func _sphere(parent: Node3D, radius: float, pos: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.material_override = material
+	parent.add_child(node)
+	return node
+
+func _cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.material_override = material
+	parent.add_child(node)
+	return node
+
+func _build_world() -> void:
+	var world := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#100e0e")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#74645c")
+	env.ambient_light_energy = 0.38
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world.environment = env
+	add_child(world)
+
+	camera = Camera3D.new()
+	camera.position = Vector3(0, 1.48, 4.1)
+	camera.current = true
+	camera.fov = 58.0
+	add_child(camera)
+	camera.look_at(Vector3(0, 1.05, -0.75), Vector3.UP)
+
+	var floor_mat := _mat(Color("#171313"))
+	_box(self, Vector3(14, 0.12, 14), Vector3(0, -0.12, 0), floor_mat)
+	var back_mat := _mat(Color("#211b1a"))
+	_box(self, Vector3(14, 5, 0.18), Vector3(0, 2.35, -4.8), back_mat)
+
+func _build_table() -> void:
+	var wood := _mat(Color("#38251f"), 0.48)
+	var edge := _mat(Color("#171211"), 0.38)
+	var felt := _mat(Color("#202a25"), 0.96)
+	_box(self, Vector3(4.4, 0.22, 2.55), Vector3(0, 0.82, -0.72), wood)
+	_box(self, Vector3(4.42, 0.07, 2.57), Vector3(0, 0.94, -0.72), edge)
+	_box(self, Vector3(4.12, 0.025, 2.27), Vector3(0, 0.985, -0.72), felt)
+	for x in [-1.85, 1.85]:
+		for z in [-1.72, 0.28]:
+			_box(self, Vector3(0.16, 0.82, 0.16), Vector3(x, 0.38, z), edge)
+	# Brass-colored trim along the far edge.
+	var brass := _mat(Color("#8c6840"), 0.3, 0.55)
+	_box(self, Vector3(4.0, 0.035, 0.045), Vector3(0, 1.015, -1.82), brass)
+
+func _build_dealer() -> void:
+	var coat := _mat(Color("#171719"), 0.92)
+	var shirt := _mat(Color("#4b3530"), 0.9)
+	var skin := _mat(Color("#9a7864"), 0.95)
+	var mask := _mat(Color("#090909"), 0.6)
+	var dealer := Node3D.new()
+	dealer.position = Vector3(0, 0, -2.35)
+	add_child(dealer)
+	# Seated stylized silhouette: deliberately original and non-photorealistic.
+	_box(dealer, Vector3(1.0, 0.92, 0.48), Vector3(0, 1.45, 0), coat)
+	_sphere(dealer, 0.34, Vector3(0, 2.16, -0.02), skin)
+	_box(dealer, Vector3(0.48, 0.2, 0.12), Vector3(0, 2.13, 0.28), mask)
+	_box(dealer, Vector3(0.22, 0.65, 0.24), Vector3(-0.63, 1.48, 0.18), coat).rotation.z = -0.2
+	_box(dealer, Vector3(0.22, 0.65, 0.24), Vector3(0.63, 1.48, 0.18), coat).rotation.z = 0.2
+	_sphere(dealer, 0.13, Vector3(-0.62, 1.13, 0.02), skin)
+	_sphere(dealer, 0.13, Vector3(0.62, 1.13, 0.02), skin)
+	# Dark eye sockets create a mysterious dealer without detailed facial likeness.
+	_sphere(dealer, 0.045, Vector3(-0.13, 2.19, 0.29), mask)
+	_sphere(dealer, 0.045, Vector3(0.13, 2.19, 0.29), mask)
+
+func _build_props() -> void:
+	var brass := _mat(Color("#b18a52"), 0.28, 0.62)
+	var dark_metal := _mat(Color("#343333"), 0.35, 0.72)
+	var paper := _mat(Color("#b6a48b"), 0.88)
+	# Shell tray and a few stylized shell tokens.
+	_box(self, Vector3(1.15, 0.055, 0.42), Vector3(0, 1.045, -0.82), dark_metal)
+	for i in range(5):
+		var x := -0.42 + float(i) * 0.21
+		var shell := _cylinder(self, 0.055, 0.22, Vector3(x, 1.18, -0.82), brass if i % 2 == 0 else paper)
+		shell.rotation.x = deg_to_rad(90)
+	# Small item cards at the player's side of the table.
+	for i in range(3):
+		var card := _box(self, Vector3(0.34, 0.035, 0.48), Vector3(-1.05 + float(i) * 0.55, 1.055, 0.12), paper)
+		card.rotation.y = deg_to_rad(-8.0 + float(i) * 8.0)
+		var inset := _box(self, Vector3(0.23, 0.008, 0.31), Vector3(-1.05 + float(i) * 0.55, 1.078, 0.12), dark_metal)
+		inset.rotation.y = card.rotation.y
+
+func _build_lighting() -> void:
+	var key := SpotLight3D.new()
+	key.position = Vector3(0, 4.3, -1.3)
+	key.rotation_degrees = Vector3(-90, 0, 0)
+	key.light_color = Color("#e0c29a")
+	key.light_energy = 1050.0
+	key.spot_range = 9.0
+	key.spot_angle = 62.0
+	key.shadow_enabled = true
+	add_child(key)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(-3.2, 2.4, 1.0)
+	fill.light_color = Color("#657b79")
+	fill.light_energy = 170.0
+	fill.omni_range = 7.0
+	add_child(fill)
