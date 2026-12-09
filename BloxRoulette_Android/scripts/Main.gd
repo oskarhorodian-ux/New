@@ -50,11 +50,11 @@ func _build_ui() -> void:
 
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.offset_left = 28
+	root.offset_right = -28
+	root.offset_top = 22
+	root.offset_bottom = -22
 	root.add_theme_constant_override("separation", 14)
-	root.add_theme_constant_override("margin_left", 28)
-	root.add_theme_constant_override("margin_right", 28)
-	root.add_theme_constant_override("margin_top", 22)
-	root.add_theme_constant_override("margin_bottom", 22)
 	add_child(root)
 
 	title_label = Label.new()
