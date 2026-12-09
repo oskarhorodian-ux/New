@@ -12,9 +12,11 @@ static func save_progress(data: Dictionary) -> void:
 static func load_progress() -> Dictionary:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
-		return {"coins": 0, "wins": 0, "games": 0}
+		return {"coins": 0, "wins": 0, "games": 0, "streak": 0, "best": 0}
 	return {
 		"coins": int(cfg.get_value("progress", "coins", 0)),
 		"wins": int(cfg.get_value("progress", "wins", 0)),
-		"games": int(cfg.get_value("progress", "games", 0))
+		"games": int(cfg.get_value("progress", "games", 0)),
+		"streak": int(cfg.get_value("progress", "streak", 0)),
+		"best": int(cfg.get_value("progress", "best", 0))
 	}
