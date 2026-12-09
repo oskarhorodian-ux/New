@@ -482,17 +482,17 @@ func _build_player_gun() -> void:
 	var accent_mat := _mat(Color("#8c6840"), 0.3, 0.55)
 	var receiver := _box(gun_root, Vector3(0.16, 0.15, 0.54), Vector3(0, 0, 0), main_mat)
 	receiver.name = "GunBody"
-	var pump := _box(gun_root, Vector3(0.13, 0.12, 0.3), Vector3(0, -0.015, 0.36), accent_mat)
+	var pump := _box(gun_root, Vector3(0.13, 0.12, 0.3), Vector3(0, -0.015, -0.36), accent_mat)
 	pump.name = "GunPump"
 	var grip := _box(gun_root, Vector3(0.13, 0.22, 0.18), Vector3(0, -0.16, -0.22), main_mat)
 	grip.name = "GunGrip"
-	var barrel := _cylinder(gun_root, 0.045, 0.72, Vector3(0, 0.025, 0.72), accent_mat)
+	var barrel := _cylinder(gun_root, 0.045, 0.72, Vector3(0, 0.025, -0.72), accent_mat)
 	barrel.name = "Barrel"
-	barrel.rotation.x = deg_to_rad(90.0)
-	var muzzle := _cylinder(gun_root, 0.052, 0.045, Vector3(0, 0.025, 1.08), main_mat)
+	barrel.rotation.x = deg_to_rad(-90.0)
+	var muzzle := _cylinder(gun_root, 0.052, 0.045, Vector3(0, 0.025, -1.08), main_mat)
 	muzzle.name = "Muzzle"
-	muzzle.rotation.x = deg_to_rad(90.0)
-	var stock := _box(gun_root, Vector3(0.07, 0.08, 0.2), Vector3(0, -0.12, -0.42), accent_mat)
+	muzzle.rotation.x = deg_to_rad(-90.0)
+	var stock := _box(gun_root, Vector3(0.07, 0.08, 0.2), Vector3(0, -0.12, 0.42), accent_mat)
 	stock.name = "GunStock"
 	set_gun_skin("classic")
 
