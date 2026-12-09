@@ -1,0 +1,293 @@
+extends Node
+
+signal state_changed
+signal log_message(message: String)
+signal game_finished(won: bool)
+
+const ItemDB = preload("res://scripts/Items.gd")
+const AI = preload("res://scripts/DealerAI.gd")
+
+var progress: Dictionary = {}
+var round_number := 1
+var max_rounds := 3
+var player_hp := 4
+var dealer_hp := 4
+var player_max_hp := 4
+var dealer_max_hp := 4
+var shells: Array[String] = []
+var player_items: Array[String] = []
+var dealer_items: Array[String] = []
+var current_turn := "player"
+var player_cuffed := false
+var dealer_cuffed := false
+var player_saw := false
+var dealer_saw := false
+var known_current_shell := ""
+var last_message := ""
+var game_active := false
+var player_won := false
+var _busy := false
+
+func _ready() -> void:
+	randomize()
+	progress = SaveSystem.load_progress()
+
+func start_new_game() -> void:
+	round_number = 1
+	progress["games"] = int(progress.get("games", 0)) + 1
+	game_active = true
+	player_won = false
+	_start_round()
+	_log("Матч начался. Раунд 1 из 3.")
+	state_changed.emit()
+
+func _start_round() -> void:
+	var low_hp := 3 if round_number == 1 else 4
+	var high_hp := 5 if round_number == 1 else 6
+	player_max_hp = randi_range(low_hp, high_hp)
+	dealer_max_hp = randi_range(low_hp, high_hp)
+	player_hp = player_max_hp
+	dealer_hp = dealer_max_hp
+	player_items.clear()
+	dealer_items.clear()
+	player_cuffed = false
+	dealer_cuffed = false
+	player_saw = false
+	dealer_saw = false
+	known_current_shell = ""
+	_reload_shells()
+	_give_round_items()
+	current_turn = "player"
+	_log("Раунд %d: у тебя %d HP, у Дилера %d HP." % [round_number, player_hp, dealer_hp])
+
+func _give_round_items() -> void:
+	var ids: Array[String] = ItemDB.ITEMS.keys()
+	for i in range(4):
+		player_items.append(ids.pick_random())
+		dealer_items.append(ids.pick_random())
+
+func _reload_shells() -> void:
+	var live_count := randi_range(2, 4)
+	var blank_count := randi_range(2, 4)
+	shells.clear()
+	for i in range(live_count):
+		shells.append("live")
+	for i in range(blank_count):
+		shells.append("blank")
+	shells.shuffle()
+	known_current_shell = ""
+	_log("Зарядка обновлена: %d патронов." % shells.size())
+
+func _log(message: String) -> void:
+	last_message = message
+	log_message.emit(message)
+
+func _current_shell() -> String:
+	if shells.is_empty():
+		_reload_shells()
+	return shells[0]
+
+func _consume_shell() -> String:
+	var shell := _current_shell()
+	shells.pop_front()
+	known_current_shell = ""
+	if shells.is_empty():
+		_log("Зарядка опустела.")
+	return shell
+
+func player_use_item(item_id: String) -> void:
+	if not game_active or current_turn != "player" or _busy:
+		return
+	if not player_items.has(item_id):
+		return
+	_busy = true
+	player_items.erase(item_id)
+	_apply_item("player", item_id)
+	state_changed.emit()
+	if game_active and current_turn == "dealer":
+		await get_tree().create_timer(0.65).timeout
+		_dealer_turn()
+	_busy = false
+	state_changed.emit()
+
+func player_shoot(target: String) -> void:
+	if not game_active or current_turn != "player" or _busy:
+		return
+	_busy = true
+	if target != "player" and target != "dealer":
+		_busy = false
+		return
+	var shell := _consume_shell()
+	var damage := 2 if player_saw else 1
+	player_saw = false
+	if shell == "live":
+		if target == "dealer":
+			dealer_hp -= damage
+			_log("Выстрел: Дилер теряет %d HP." % damage)
+		else:
+			player_hp -= damage
+			_log("Выстрел по себе: −%d HP." % damage)
+	else:
+		_log("Холостой патрон. Урона нет.")
+		if target == "player":
+			current_turn = "player"
+			_check_end()
+			_busy = false
+			state_changed.emit()
+			return
+	_check_end()
+	if game_active:
+		current_turn = "dealer"
+		state_changed.emit()
+		await get_tree().create_timer(0.7).timeout
+		_dealer_turn()
+	_busy = false
+	state_changed.emit()
+
+func _apply_item(owner: String, item_id: String) -> void:
+	var is_player := owner == "player"
+	match item_id:
+		"magnifying_glass":
+			known_current_shell = _current_shell()
+			_log("%s использует Лупу: текущий патрон — %s." % [_owner_name(owner), _shell_name(known_current_shell)])
+		"screwdriver":
+			var removed := _consume_shell()
+			_log("%s извлекает патрон: %s. Ход сохраняется." % [_owner_name(owner), _shell_name(removed)])
+			if shells.is_empty():
+				_reload_shells()
+		"handsaw":
+			if is_player:
+				player_saw = true
+			else:
+				dealer_saw = true
+			_log("%s готовит усиленный выстрел." % _owner_name(owner))
+		"handcuffs":
+			if is_player:
+				dealer_cuffed = true
+			else:
+				player_cuffed = true
+			_log("%s применяет наручники." % _owner_name(owner))
+		"cigarettes":
+			if is_player:
+				player_hp = mini(player_max_hp, player_hp + 1)
+			else:
+				dealer_hp = mini(dealer_max_hp, dealer_hp + 1)
+			_log("%s восстанавливает 1 HP." % _owner_name(owner))
+		"inverter":
+			var shell := _current_shell()
+			shells[0] = "blank" if shell == "live" else "live"
+			known_current_shell = shells[0]
+			_log("%s меняет тип текущего патрона." % _owner_name(owner))
+		"burner_phone":
+			if shells.size() > 1:
+				var index := randi_range(1, shells.size() - 1)
+				_log("%s узнаёт: патрон №%d — %s." % [_owner_name(owner), index + 1, _shell_name(shells[index])])
+			else:
+				_log("Телефон не нашёл следующих патронов.")
+		"expired_medicine":
+			var delta := 2 if randf() < 0.5 else -2
+			if is_player:
+				player_hp = mini(player_max_hp, player_hp + delta) if delta > 0 else player_hp + delta
+			else:
+				dealer_hp = mini(dealer_max_hp, dealer_hp + delta) if delta > 0 else dealer_hp + delta
+			_log("%s: таблетки изменили здоровье на %+d." % [_owner_name(owner), delta])
+		"adrenaline":
+			var victim_items: Array = dealer_items if is_player else player_items
+			if victim_items.is_empty():
+				_log("Адреналин: у противника больше нет предметов.")
+			else:
+				var stolen: String = victim_items.pick_random()
+				victim_items.erase(stolen)
+				_log("%s крадёт и применяет: %s." % [_owner_name(owner), ItemDB.get_name(stolen)])
+				_apply_item(owner, stolen)
+	_check_end()
+
+func _dealer_turn() -> void:
+	if not game_active:
+		return
+	if dealer_cuffed:
+		dealer_cuffed = false
+		_log("Дилер пропускает ход из-за наручников.")
+		current_turn = "player"
+		state_changed.emit()
+		return
+	var action := AI.choose_action(self)
+	match action.get("type", ""):
+		"skip":
+			player_cuffed = false
+			_log("Ты пропускаешь ход из-за наручников.")
+			current_turn = "dealer"
+			await get_tree().create_timer(0.4).timeout
+			_dealer_turn()
+			return
+		"item":
+			var item_id := str(action.get("item", ""))
+			if dealer_items.has(item_id):
+				dealer_items.erase(item_id)
+				_apply_item("dealer", item_id)
+		"shoot_self":
+			_dealer_shoot("dealer")
+			if not game_active:
+				return
+			if _current_shell_safe_for_self():
+				current_turn = "dealer"
+				await get_tree().create_timer(0.35).timeout
+				_dealer_turn()
+				return
+		_:
+			_dealer_shoot("player")
+	if game_active:
+		current_turn = "player"
+		state_changed.emit()
+
+func _current_shell_safe_for_self() -> bool:
+	return known_current_shell == "blank"
+
+func _dealer_shoot(target: String) -> void:
+	var shell := _consume_shell()
+	var damage := 2 if dealer_saw else 1
+	dealer_saw = false
+	if shell == "live":
+		if target == "player":
+			player_hp -= damage
+			_log("Дилер стреляет: ты теряешь %d HP." % damage)
+		else:
+			dealer_hp -= damage
+			_log("Дилер стреляет по себе и теряет %d HP." % damage)
+	else:
+		_log("Дилер получает холостой патрон.")
+	_check_end()
+
+func _check_end() -> void:
+	if not game_active:
+		return
+	if player_hp <= 0:
+		game_active = false
+		player_won = false
+		_log("Матч окончен. Попробуй ещё раз.")
+		game_finished.emit(false)
+		_save()
+		return
+	if dealer_hp <= 0:
+		if round_number < max_rounds:
+			round_number += 1
+			_log("Раунд выигран! Начинается раунд %d." % round_number)
+			_start_round()
+		else:
+			game_active = false
+			player_won = true
+			progress["wins"] = int(progress.get("wins", 0)) + 1
+			progress["coins"] = int(progress.get("coins", 0)) + 300
+			_log("Победа! Награда: 300 монет.")
+			game_finished.emit(true)
+			_save()
+	state_changed.emit()
+
+func _save() -> void:
+	SaveSystem.save_progress(progress)
+
+func _owner_name(owner: String) -> String:
+	return "Ты" if owner == "player" else "Дилер"
+
+func _shell_name(shell: String) -> String:
+	return "боевой" if shell == "live" else "холостой"
