@@ -4,8 +4,6 @@ class_name DealerAI
 # Lightweight opponent decision logic. It only uses information the Dealer
 # could reasonably infer from the current round.
 static func choose_action(game: Node) -> Dictionary:
-	if game.player_cuffed:
-		return {"type": "skip"}
 	if game.dealer_items.size() > 0 and game.dealer_hp < game.dealer_max_hp:
 		if game.dealer_items.has("cigarettes") and randf() < 0.55:
 			return {"type": "item", "item": "cigarettes"}
