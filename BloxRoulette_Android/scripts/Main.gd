@@ -175,10 +175,10 @@ func _show_message(message: String) -> void:
 	if table_scene:
 		if message.begins_with("Дилер стреляет"):
 			table_scene.play_dealer_shot_effect()
-		elif message.begins_with("Выстрел: Дилер теряет"):
+		if message.contains("Дилер теряет"):
 			table_scene.play_dealer_hit()
 	if message_label:
-		message_label.append_text("• " + message + "\\n")
+		message_label.append_text("• " + message + "\n")
 
 func _on_game_finished(won: bool) -> void:
 	_refresh()
