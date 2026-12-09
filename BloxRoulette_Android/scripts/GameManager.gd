@@ -29,6 +29,8 @@ var dealer_known_shells: Dictionary = {}
 var last_message := ""
 var game_active := false
 var player_won := false
+var pro_mode := false
+var pro_coins := 0
 const ROUND_REWARD := 50
 const WIN_REWARD := 300
 const STREAK_BONUS := 0.25
@@ -45,6 +47,7 @@ func start_new_game() -> void:
 	progress["games"] = int(progress.get("games", 0)) + 1
 	game_active = true
 	player_won = false
+	pro_coins = 0
 	_start_round()
 	_log("Матч начался. Раунд 1 из 3.")
 	state_changed.emit()
@@ -76,6 +79,8 @@ func _give_round_items() -> void:
 	var ids: Array = ItemDB.ITEMS.keys()
 	for i in range(4):
 		player_items.append(ids.pick_random())
+		dealer_items.append(ids.pick_random())
+	if pro_mode and dealer_items.size() < 8:
 		dealer_items.append(ids.pick_random())
 
 func _reload_shells() -> void:
@@ -337,8 +342,11 @@ func _check_end() -> void:
 			progress["streak"] = int(progress.get("streak", 0)) + 1
 			progress["best"] = maxi(int(progress.get("best", 0)), int(progress["streak"]))
 			var reward := int(floor(WIN_REWARD * (1.0 + STREAK_BONUS * (int(progress["streak"]) - 1))))
+			if pro_mode:
+				reward = reward * 2 + pro_coins
+				pro_coins = 0
 			progress["coins"] = int(progress.get("coins", 0)) + reward
-			_log("Победа! Награда: %d монет." % reward)
+			_log("Победа! Награда: %d монет%s." % [reward, " (PRO x2)" if pro_mode else ""])
 			game_finished.emit(true)
 			_save()
 	state_changed.emit()
@@ -346,9 +354,13 @@ func _check_end() -> void:
 func _award_round(completed_round: int) -> void:
 	var streak := int(progress.get("streak", 0))
 	var reward := int(floor(ROUND_REWARD * completed_round * (1.0 + STREAK_BONUS * streak)))
-	progress["coins"] = int(progress.get("coins", 0)) + reward
-	_log("Награда за раунд: %d монет." % reward)
-	_save()
+	if pro_mode:
+		pro_coins += reward
+		_log("PRO: %d монет отложено до победы в матче." % reward)
+	else:
+		progress["coins"] = int(progress.get("coins", 0)) + reward
+		_log("Награда за раунд: %d монет." % reward)
+		_save()
 
 func _save() -> void:
 	SaveSystem.save_progress(progress)
