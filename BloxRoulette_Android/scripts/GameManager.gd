@@ -29,11 +29,16 @@ var dealer_known_shells: Dictionary = {}
 var last_message := ""
 var game_active := false
 var player_won := false
+const ROUND_REWARD := 50
+const WIN_REWARD := 300
+const STREAK_BONUS := 0.25
 var _busy := false
 
 func _ready() -> void:
 	randomize()
 	progress = SaveSystem.load_progress()
+	progress["streak"] = int(progress.get("streak", 0))
+	progress["best"] = int(progress.get("best", 0))
 
 func start_new_game() -> void:
 	round_number = 1
@@ -48,7 +53,8 @@ func _start_round() -> void:
 	var low_hp := 3 if round_number == 1 else 4
 	var high_hp := 5 if round_number == 1 else 6
 	player_max_hp = randi_range(low_hp, high_hp)
-	dealer_max_hp = randi_range(low_hp, high_hp)
+	# v21 gives both sides the same maximum health for each round.
+	dealer_max_hp = player_max_hp
 	player_hp = player_max_hp
 	dealer_hp = dealer_max_hp
 	player_items.clear()
@@ -313,12 +319,14 @@ func _check_end() -> void:
 	if player_hp <= 0:
 		game_active = false
 		player_won = false
+		progress["streak"] = 0
 		_log("Матч окончен. Попробуй ещё раз.")
 		game_finished.emit(false)
 		_save()
 		return
 	if dealer_hp <= 0:
 		if round_number < max_rounds:
+			_award_round(round_number)
 			round_number += 1
 			_log("Раунд выигран! Начинается раунд %d." % round_number)
 			_start_round()
@@ -326,11 +334,21 @@ func _check_end() -> void:
 			game_active = false
 			player_won = true
 			progress["wins"] = int(progress.get("wins", 0)) + 1
-			progress["coins"] = int(progress.get("coins", 0)) + 300
-			_log("Победа! Награда: 300 монет.")
+			progress["streak"] = int(progress.get("streak", 0)) + 1
+			progress["best"] = maxi(int(progress.get("best", 0)), int(progress["streak"]))
+			var reward := int(floor(WIN_REWARD * (1.0 + STREAK_BONUS * (int(progress["streak"]) - 1))))
+			progress["coins"] = int(progress.get("coins", 0)) + reward
+			_log("Победа! Награда: %d монет." % reward)
 			game_finished.emit(true)
 			_save()
 	state_changed.emit()
+
+func _award_round(completed_round: int) -> void:
+	var streak := int(progress.get("streak", 0))
+	var reward := int(floor(ROUND_REWARD * completed_round * (1.0 + STREAK_BONUS * streak)))
+	progress["coins"] = int(progress.get("coins", 0)) + reward
+	_log("Награда за раунд: %d монет." % reward)
+	_save()
 
 func _save() -> void:
 	SaveSystem.save_progress(progress)
