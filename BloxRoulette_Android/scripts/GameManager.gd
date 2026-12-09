@@ -23,6 +23,7 @@ var dealer_cuffed := false
 var player_saw := false
 var dealer_saw := false
 var known_current_shell := ""
+var dealer_known_current_shell := ""
 var last_message := ""
 var game_active := false
 var player_won := false
@@ -55,6 +56,7 @@ func _start_round() -> void:
 	player_saw = false
 	dealer_saw = false
 	known_current_shell = ""
+	dealer_known_current_shell = ""
 	_reload_shells()
 	_give_round_items()
 	current_turn = "player"
@@ -76,6 +78,7 @@ func _reload_shells() -> void:
 		shells.append("blank")
 	shells.shuffle()
 	known_current_shell = ""
+	dealer_known_current_shell = ""
 	_log("Зарядка обновлена: %d патронов." % shells.size())
 
 func _log(message: String) -> void:
@@ -91,6 +94,7 @@ func _consume_shell() -> String:
 	var shell := _current_shell()
 	shells.pop_front()
 	known_current_shell = ""
+	dealer_known_current_shell = ""
 	if shells.is_empty():
 		_log("Зарядка опустела.")
 	return shell
@@ -145,8 +149,12 @@ func _apply_item(owner: String, item_id: String) -> void:
 	var is_player := owner == "player"
 	match item_id:
 		"magnifying_glass":
-			known_current_shell = _current_shell()
-			_log("%s использует Лупу: текущий патрон — %s." % [_owner_name(owner), _shell_name(known_current_shell)])
+			var revealed := _current_shell()
+			if is_player:
+				known_current_shell = revealed
+			else:
+				dealer_known_current_shell = revealed
+			_log("%s использует Лупу: текущий патрон — %s." % [_owner_name(owner), _shell_name(revealed))
 		"screwdriver":
 			var removed := _consume_shell()
 			_log("%s извлекает патрон: %s. Ход сохраняется." % [_owner_name(owner), _shell_name(removed)])
@@ -173,7 +181,10 @@ func _apply_item(owner: String, item_id: String) -> void:
 		"inverter":
 			var shell := _current_shell()
 			shells[0] = "blank" if shell == "live" else "live"
-			known_current_shell = shells[0]
+			if is_player:
+				known_current_shell = shells[0]
+			else:
+				dealer_known_current_shell = shells[0]
 			_log("%s меняет тип текущего патрона." % _owner_name(owner))
 		"burner_phone":
 			if shells.size() > 1:
@@ -190,10 +201,11 @@ func _apply_item(owner: String, item_id: String) -> void:
 			_log("%s: таблетки изменили здоровье на %+d." % [_owner_name(owner), delta])
 		"adrenaline":
 			var victim_items: Array = dealer_items if is_player else player_items
-			if victim_items.is_empty():
+			var stealable: Array = victim_items.filter(func(id): return id != "adrenaline")
+			if stealable.is_empty():
 				_log("Адреналин: у противника больше нет предметов.")
 			else:
-				var stolen: String = victim_items.pick_random()
+				var stolen: String = stealable.pick_random()
 				victim_items.erase(stolen)
 				_log("%s крадёт и применяет: %s." % [_owner_name(owner), ItemDB.get_name(stolen)])
 				_apply_item(owner, stolen)
