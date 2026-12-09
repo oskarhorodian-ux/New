@@ -83,6 +83,8 @@ func _build_ui() -> void:
 
 	shells_label = Label.new()
 	shells_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shells_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	shells_label.add_theme_font_size_override("font_size", 13)
 	shells_label.add_theme_color_override("font_color", Color("#c7b9a8"))
 	root.add_child(shells_label)
 
@@ -194,6 +196,8 @@ func _refresh() -> void:
 	var known_indices: Array = GameManager.player_known_shells.keys()
 	known_indices.sort()
 	for known_index in known_indices:
+		if int(known_index) == 0:
+			continue
 		var known_shell := str(GameManager.player_known_shells[known_index])
 		var known_name := "боевой" if known_shell == "live" else "холостой"
 		intel_text += "    •    №%d: %s" % [int(known_index) + 1, known_name]
