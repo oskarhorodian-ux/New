@@ -29,6 +29,7 @@ var dealer_known_shells: Dictionary = {}
 var last_message := ""
 var game_active := false
 var player_won := false
+var last_chance_available := false
 var pro_mode := false
 var pro_coins := 0
 const ROUND_REWARD := 50
@@ -47,6 +48,7 @@ func start_new_game() -> void:
 	progress["games"] = int(progress.get("games", 0)) + 1
 	game_active = true
 	player_won = false
+	last_chance_available = false
 	pro_coins = 0
 	_start_round()
 	_log("Матч начался. Раунд 1 из 3.")
@@ -324,6 +326,7 @@ func _check_end() -> void:
 	if player_hp <= 0:
 		game_active = false
 		player_won = false
+		last_chance_available = true
 		progress["streak"] = 0
 		_log("Матч окончен. Попробуй ещё раз.")
 		game_finished.emit(false)
@@ -338,6 +341,7 @@ func _check_end() -> void:
 		else:
 			game_active = false
 			player_won = true
+			last_chance_available = false
 			progress["wins"] = int(progress.get("wins", 0)) + 1
 			progress["streak"] = int(progress.get("streak", 0)) + 1
 			progress["best"] = maxi(int(progress.get("best", 0)), int(progress["streak"]))
