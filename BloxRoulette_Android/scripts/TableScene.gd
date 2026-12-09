@@ -532,51 +532,51 @@ func set_dealer_accessory(accessory_id: String) -> void:
 	var neon := _mat(Color("#56e6d5"), 0.25, 0.2)
 	match accessory_id:
 		"eyepatch":
-			_box(dealer_accessory_root, Vector3(0.2, 0.16, 0.035), Vector3(-0.13, 2.19, -1.99), dark)
+			_box(dealer_accessory_root, Vector3(0.2, 0.16, 0.035), Vector3(-0.13, 2.19, 0.36), dark)
 		"shades", "visor":
-			_box(dealer_accessory_root, Vector3(0.58, 0.13, 0.045), Vector3(0, 2.19, -1.98), neon if accessory_id == "visor" else dark)
+			_box(dealer_accessory_root, Vector3(0.58, 0.13, 0.045), Vector3(0, 2.19, 0.37), neon if accessory_id == "visor" else dark)
 		"mustache":
-			_sphere(dealer_accessory_root, 0.105, Vector3(-0.1, 2.02, -1.99), dark)
-			_sphere(dealer_accessory_root, 0.105, Vector3(0.1, 2.02, -1.99), dark)
+			_sphere(dealer_accessory_root, 0.105, Vector3(-0.1, 2.02, 0.36), dark)
+			_sphere(dealer_accessory_root, 0.105, Vector3(0.1, 2.02, 0.36), dark)
 		"bowtie":
-			_box(dealer_accessory_root, Vector3(0.18, 0.11, 0.08), Vector3(-0.1, 1.28, -2.05), red)
-			_box(dealer_accessory_root, Vector3(0.18, 0.11, 0.08), Vector3(0.1, 1.28, -2.05), red)
+			_box(dealer_accessory_root, Vector3(0.18, 0.11, 0.08), Vector3(-0.1, 1.28, 0.30), red)
+			_box(dealer_accessory_root, Vector3(0.18, 0.11, 0.08), Vector3(0.1, 1.28, 0.30), red)
 		"cigar":
-			var cigar := _cylinder(dealer_accessory_root, 0.035, 0.32, Vector3(0.22, 2.0, -1.98), _mat(Color("#85502e")))
+			var cigar := _cylinder(dealer_accessory_root, 0.035, 0.32, Vector3(0.22, 2.0, 0.37), _mat(Color("#85502e")))
 			cigar.rotation.z = deg_to_rad(65.0)
 		"tophat", "beanie", "partyhat", "cowboy", "halo", "horns", "viking", "crown":
 			var hat_mat: Material = gold if accessory_id in ["halo", "crown", "viking"] else (red if accessory_id == "partyhat" else dark)
 			if accessory_id == "halo":
 				for i in range(16):
 					var angle := TAU * float(i) / 16.0
-					_sphere(dealer_accessory_root, 0.035, Vector3(cos(angle) * 0.36, 2.67, -2.35 + sin(angle) * 0.36), gold)
+					_sphere(dealer_accessory_root, 0.035, Vector3(cos(angle) * 0.36, 2.67, 0.0 + sin(angle) * 0.36), gold)
 			elif accessory_id in ["horns", "viking"]:
 				for side in [-1.0, 1.0]:
-					var horn := _cylinder(dealer_accessory_root, 0.075, 0.42, Vector3(side * 0.25, 2.57, -2.35), hat_mat)
+					var horn := _cylinder(dealer_accessory_root, 0.075, 0.42, Vector3(side * 0.25, 2.57, 0.0), hat_mat)
 					horn.rotation.z = deg_to_rad(side * 32.0)
 			else:
-				var brim := _cylinder(dealer_accessory_root, 0.4 if accessory_id == "cowboy" else 0.32, 0.07, Vector3(0, 2.51, -2.35), hat_mat)
+				var brim := _cylinder(dealer_accessory_root, 0.4 if accessory_id == "cowboy" else 0.32, 0.07, Vector3(0, 2.51, 0.0), hat_mat)
 				if accessory_id != "cowboy":
-					_cylinder(dealer_accessory_root, 0.22, 0.28, Vector3(0, 2.67, -2.35), hat_mat)
+					_cylinder(dealer_accessory_root, 0.22, 0.28, Vector3(0, 2.67, 0.0), hat_mat)
 				if accessory_id == "crown":
 					for i in range(6):
 						var angle := TAU * float(i) / 6.0
-						_sphere(dealer_accessory_root, 0.06, Vector3(cos(angle) * 0.26, 2.86, -2.35 + sin(angle) * 0.26), gold)
+						_sphere(dealer_accessory_root, 0.06, Vector3(cos(angle) * 0.26, 2.86, 0.0 + sin(angle) * 0.26), gold)
 		"monocle":
 			for i in range(12):
 				var angle := TAU * float(i) / 12.0
-				_sphere(dealer_accessory_root, 0.025, Vector3(0.14 + cos(angle) * 0.13, 2.18 + sin(angle) * 0.13, -1.98), gold)
+				_sphere(dealer_accessory_root, 0.025, Vector3(0.14 + cos(angle) * 0.13, 2.18 + sin(angle) * 0.13, 0.37), gold)
 		"headphones":
 			for side in [-1.0, 1.0]:
-				_sphere(dealer_accessory_root, 0.13, Vector3(side * 0.35, 2.15, -2.35), dark)
-			_box(dealer_accessory_root, Vector3(0.5, 0.07, 0.08), Vector3(0, 2.48, -2.35), dark)
+				_sphere(dealer_accessory_root, 0.13, Vector3(side * 0.35, 2.15, 0.0), dark)
+			_box(dealer_accessory_root, Vector3(0.5, 0.07, 0.08), Vector3(0, 2.48, 0.0), dark)
 		"chain":
 			for i in range(13):
 				var x := -0.36 + float(i) * 0.06
-				_sphere(dealer_accessory_root, 0.035, Vector3(x, 1.08 + abs(x) * 0.22, -2.02), gold)
+				_sphere(dealer_accessory_root, 0.035, Vector3(x, 1.08 + abs(x) * 0.22, 0.33), gold)
 		"gasmask":
-			_sphere(dealer_accessory_root, 0.22, Vector3(0, 2.0, -1.99), dark)
-			var filter := _cylinder(dealer_accessory_root, 0.11, 0.13, Vector3(0, 1.94, -1.78), gold)
+			_sphere(dealer_accessory_root, 0.22, Vector3(0, 2.0, 0.36), dark)
+			var filter := _cylinder(dealer_accessory_root, 0.11, 0.13, Vector3(0, 1.94, 0.57), gold)
 			filter.rotation.x = deg_to_rad(90.0)
 
 func set_cosmetics(gun_skin_id: String, accessory_id: String) -> void:
