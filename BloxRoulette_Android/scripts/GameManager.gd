@@ -103,10 +103,7 @@ func player_use_item(item_id: String) -> void:
 	_busy = true
 	player_items.erase(item_id)
 	_apply_item("player", item_id)
-	state_changed.emit()
-	if game_active and current_turn == "dealer":
-		await get_tree().create_timer(0.65).timeout
-		_dealer_turn()
+	# Items do not consume the player's shot/turn; the player may still act.
 	_busy = false
 	state_changed.emit()
 
@@ -218,6 +215,10 @@ func _dealer_turn() -> void:
 			if dealer_items.has(item_id):
 				dealer_items.erase(item_id)
 				_apply_item("dealer", item_id)
+			if game_active:
+				await get_tree().create_timer(0.35).timeout
+				_dealer_turn()
+			return
 		"shoot_self":
 			var self_shell := _dealer_shoot("dealer")
 			if not game_active:
