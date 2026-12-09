@@ -55,7 +55,7 @@ func start_new_game() -> void:
 	_save()
 	state_changed.emit()
 
-func _start_round() -> void:
+func _start_round(opening_turn: String = "player") -> void:
 	var low_hp := 3 if round_number == 1 else 4
 	var high_hp := 5 if round_number == 1 else 6
 	player_max_hp = randi_range(low_hp, high_hp)
@@ -75,8 +75,8 @@ func _start_round() -> void:
 	dealer_known_shells.clear()
 	_reload_shells()
 	_give_round_items()
-	current_turn = "player"
-	_log("Раунд %d: у тебя %d HP, у Дилера %d HP." % [round_number, player_hp, dealer_hp])
+	current_turn = opening_turn
+	_log("Раунд %d: у тебя %d HP, у Дилера %d HP. Первый ход: %s." % [round_number, player_hp, dealer_hp, "Дилер" if current_turn == "dealer" else "ты"])
 
 func _give_round_items() -> void:
 	var ids: Array = ItemDB.ITEMS.keys()
@@ -174,6 +174,12 @@ func player_shoot(target: String) -> void:
 	# A defeated Dealer may start the next round immediately. Do not let the
 	# previous round's player action overwrite the new round's opening turn.
 	if round_number != action_round:
+		# The round ended during the player's action. The next round keeps
+		# the turn of the side whose action ended the previous round.
+		if game_active and current_turn == "dealer":
+			state_changed.emit()
+			await get_tree().create_timer(0.7).timeout
+			_dealer_turn()
 		_busy = false
 		state_changed.emit()
 		return
@@ -280,9 +286,14 @@ func _dealer_turn() -> void:
 			if dealer_items.has(item_id):
 				dealer_items.erase(item_id)
 				_apply_item("dealer", item_id)
-			if game_active and round_number == dealer_action_round:
-				await get_tree().create_timer(0.35).timeout
-				_dealer_turn()
+			if game_active:
+				if round_number == dealer_action_round:
+					await get_tree().create_timer(0.35).timeout
+					_dealer_turn()
+				elif current_turn == "dealer":
+					# Dealer's item ended the round; Dealer opens the next one.
+					await get_tree().create_timer(0.7).timeout
+					_dealer_turn()
 			return
 		"shoot_self":
 			var self_shell := _dealer_shoot("dealer")
@@ -296,6 +307,10 @@ func _dealer_turn() -> void:
 		_:
 			_dealer_shoot("player")
 	if round_number != dealer_action_round:
+		# If the Dealer's shot ended the round, the Dealer also opens the next.
+		if game_active and current_turn == "dealer":
+			await get_tree().create_timer(0.7).timeout
+			_dealer_turn()
 		return
 	if game_active:
 		if player_cuffed:
@@ -339,10 +354,12 @@ func _check_end() -> void:
 		return
 	if dealer_hp <= 0:
 		if round_number < max_rounds:
+			# Capture whose action ended the round before resetting its state.
+			var next_opening_turn := current_turn
 			_award_round(round_number)
 			round_number += 1
 			_log("Раунд выигран! Начинается раунд %d." % round_number)
-			_start_round()
+			_start_round(next_opening_turn)
 		else:
 			game_active = false
 			player_won = true
