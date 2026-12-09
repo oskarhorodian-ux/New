@@ -61,7 +61,7 @@ func _start_round() -> void:
 	_log("Раунд %d: у тебя %d HP, у Дилера %d HP." % [round_number, player_hp, dealer_hp])
 
 func _give_round_items() -> void:
-	var ids: Array[String] = ItemDB.ITEMS.keys()
+	var ids: Array = ItemDB.ITEMS.keys()
 	for i in range(4):
 		player_items.append(ids.pick_random())
 		dealer_items.append(ids.pick_random())
@@ -213,23 +213,16 @@ func _dealer_turn() -> void:
 		return
 	var action := AI.choose_action(self)
 	match action.get("type", ""):
-		"skip":
-			player_cuffed = false
-			_log("Ты пропускаешь ход из-за наручников.")
-			current_turn = "dealer"
-			await get_tree().create_timer(0.4).timeout
-			_dealer_turn()
-			return
 		"item":
 			var item_id := str(action.get("item", ""))
 			if dealer_items.has(item_id):
 				dealer_items.erase(item_id)
 				_apply_item("dealer", item_id)
 		"shoot_self":
-			_dealer_shoot("dealer")
+			var self_shell := _dealer_shoot("dealer")
 			if not game_active:
 				return
-			if _current_shell_safe_for_self():
+			if self_shell == "blank":
 				current_turn = "dealer"
 				await get_tree().create_timer(0.35).timeout
 				_dealer_turn()
@@ -237,13 +230,18 @@ func _dealer_turn() -> void:
 		_:
 			_dealer_shoot("player")
 	if game_active:
+		if player_cuffed:
+			player_cuffed = false
+			_log("Ты пропускаешь ход из-за наручников.")
+			current_turn = "dealer"
+			state_changed.emit()
+			await get_tree().create_timer(0.45).timeout
+			_dealer_turn()
+			return
 		current_turn = "player"
 		state_changed.emit()
 
-func _current_shell_safe_for_self() -> bool:
-	return known_current_shell == "blank"
-
-func _dealer_shoot(target: String) -> void:
+func _dealer_shoot(target: String) -> String:
 	var shell := _consume_shell()
 	var damage := 2 if dealer_saw else 1
 	dealer_saw = false
@@ -257,6 +255,7 @@ func _dealer_shoot(target: String) -> void:
 	else:
 		_log("Дилер получает холостой патрон.")
 	_check_end()
+	return shell
 
 func _check_end() -> void:
 	if not game_active:
