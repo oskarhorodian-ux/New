@@ -8,6 +8,10 @@ var dealer_right_arm: Node3D
 var effect_light: OmniLight3D
 var dealer_root: Node3D
 var idle_tween: Tween
+var shell_visuals: Array[MeshInstance3D] = []
+var player_turn_light: OmniLight3D
+var dealer_turn_light: OmniLight3D
+var state_tween: Tween
 
 func _ready() -> void:
 	_build_world()
@@ -16,6 +20,7 @@ func _ready() -> void:
 	_build_props()
 	_build_item_showcase()
 	_build_lighting()
+	_build_state_indicators()
 	_start_dealer_idle()
 
 func _mat(color: Color, roughness: float = 0.82, metallic: float = 0.0) -> StandardMaterial3D:
@@ -300,3 +305,39 @@ func _torus(parent: Node3D, radius: float, tube_radius: float, pos: Vector3, mat
 	node.material_override = material
 	parent.add_child(node)
 	return node
+
+
+func _build_state_indicators() -> void:
+	# Small physical shell display and subtle turn lamps make state readable in 3D.
+	var brass := _mat(Color("#b18a52"), 0.28, 0.62)
+	for i in range(8):
+		var shell := _cylinder(self, 0.047, 0.17, Vector3(-0.31 + float(i) * 0.09, 1.16, -0.82), brass)
+		shell.rotation.x = deg_to_rad(90)
+		shell_visuals.append(shell)
+	player_turn_light = OmniLight3D.new()
+	player_turn_light.light_color = Color("#d2a66f")
+	player_turn_light.light_energy = 0.0
+	player_turn_light.omni_range = 1.8
+	player_turn_light.position = Vector3(0, 1.25, 0.2)
+	add_child(player_turn_light)
+	dealer_turn_light = OmniLight3D.new()
+	dealer_turn_light.light_color = Color("#9b7770")
+	dealer_turn_light.light_energy = 0.0
+	dealer_turn_light.omni_range = 1.8
+	dealer_turn_light.position = Vector3(0, 1.25, -1.65)
+	add_child(dealer_turn_light)
+
+func set_game_state(turn: String, shell_count: int, active: bool) -> void:
+	for i in range(shell_visuals.size()):
+		shell_visuals[i].visible = active and i < mini(shell_count, shell_visuals.size())
+	if state_tween and state_tween.is_running():
+		state_tween.kill()
+	state_tween = create_tween()
+	var player_energy := 0.75 if active and turn == "player" else 0.0
+	var dealer_energy := 0.75 if active and turn == "dealer" else 0.0
+	state_tween.tween_property(player_turn_light, "light_energy", player_energy, 0.22)
+	state_tween.parallel().tween_property(dealer_turn_light, "light_energy", dealer_energy, 0.22)
+	if dealer_root:
+		var target_y := 0.0 if turn == "player" else deg_to_rad(-3.0)
+		var posture := create_tween()
+		posture.tween_property(dealer_root, "rotation:y", target_y, 0.25)
