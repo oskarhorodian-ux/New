@@ -259,7 +259,7 @@ func _build_shop_panel() -> void:
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_theme_font_size_override("font_size", 22)
 	heading.add_theme_color_override("font_color", Color("#d8bd91"))
-	heading_row_add(heading_row, heading)
+	heading_row.add_child(heading)
 	var close_button := _make_button("ЗАКРЫТЬ")
 	close_button.custom_minimum_size = Vector2(110, 42)
 	close_button.pressed.connect(func(): shop_panel.visible = false)
@@ -288,9 +288,6 @@ func _build_shop_panel() -> void:
 	shop_items_box.add_theme_constant_override("separation", 7)
 	scroll.add_child(shop_items_box)
 	_refresh_shop()
-
-func _heading_row_add(parent: HBoxContainer, child: Control) -> void:
-	parent.add_child(child)
 
 func _toggle_shop() -> void:
 	shop_panel.visible = not shop_panel.visible
