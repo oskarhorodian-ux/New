@@ -9,6 +9,7 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 4. Run the project (F6/F5).
 
 ## Current prototype
+- Original procedural 3D table scene with first-person camera, stylized seated Dealer, warm overhead spotlight, shell tray and item cards. It is rendered behind the gameplay HUD.
 - Player vs Dealer, three rounds.
 - Randomized health and live/blank shell loading.
 - Turn handling, including the blank-shell extra turn when shooting yourself.
@@ -18,7 +19,7 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 - Touch-friendly 2D test interface.
 
 ## Not finished yet
-This is the first gameplay port, not a finished 3D game or APK. The next stages are to test/fix the rules against v21, build the first-person 3D table and Dealer, add original art/audio, improve mobile UI, then export and test an Android APK. The source currently contains no borrowed Buckshot Roulette assets.
+This is the first gameplay and 3D-scene prototype, not a finished 3D game or APK. The current Dealer and table are procedural placeholder geometry; detailed models, animation and interaction polish are still pending. The next stages are to test/fix the rules against v21, build the first-person 3D table and Dealer, add original art/audio, improve mobile UI, then export and test an Android APK. The source currently contains no borrowed Buckshot Roulette assets.
 
 ## Important
 The game uses fictional, non-real-world mechanics. No real-money wagering or cashout is implemented.
