@@ -118,6 +118,7 @@ func player_shoot(target: String) -> void:
 	if target != "player" and target != "dealer":
 		_busy = false
 		return
+	var action_round := round_number
 	var shell := _consume_shell()
 	var damage := 2 if player_saw else 1
 	player_saw = false
@@ -137,6 +138,12 @@ func player_shoot(target: String) -> void:
 			state_changed.emit()
 			return
 	_check_end()
+	# A defeated Dealer may start the next round immediately. Do not let the
+	# previous round's player action overwrite the new round's opening turn.
+	if round_number != action_round:
+		_busy = false
+		state_changed.emit()
+		return
 	if game_active:
 		current_turn = "dealer"
 		state_changed.emit()
@@ -220,6 +227,7 @@ func _dealer_turn() -> void:
 		current_turn = "player"
 		state_changed.emit()
 		return
+	var dealer_action_round := round_number
 	var action := AI.choose_action(self)
 	match action.get("type", ""):
 		"item":
@@ -227,7 +235,7 @@ func _dealer_turn() -> void:
 			if dealer_items.has(item_id):
 				dealer_items.erase(item_id)
 				_apply_item("dealer", item_id)
-			if game_active:
+			if game_active and round_number == dealer_action_round:
 				await get_tree().create_timer(0.35).timeout
 				_dealer_turn()
 			return
@@ -242,6 +250,8 @@ func _dealer_turn() -> void:
 				return
 		_:
 			_dealer_shoot("player")
+	if round_number != dealer_action_round:
+		return
 	if game_active:
 		if player_cuffed:
 			player_cuffed = false
