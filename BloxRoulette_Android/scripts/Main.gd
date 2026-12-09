@@ -190,7 +190,14 @@ func _refresh() -> void:
 				table_scene.play_player_turn()
 	hp_label.text = "ТЫ  %d/%d     |     ДИЛЕР  %d/%d" % [GameManager.player_hp, GameManager.player_max_hp, GameManager.dealer_hp, GameManager.dealer_max_hp]
 	var live_known := "?" if GameManager.known_current_shell == "" else ("боевой" if GameManager.known_current_shell == "live" else "холостой")
-	shells_label.text = "Патронов в зарядке: %d    •    Текущий: %s" % [GameManager.shells.size(), live_known]
+	var intel_text := ""
+	var known_indices: Array = GameManager.player_known_shells.keys()
+	known_indices.sort()
+	for known_index in known_indices:
+		var known_shell := str(GameManager.player_known_shells[known_index])
+		var known_name := "боевой" if known_shell == "live" else "холостой"
+		intel_text += "    •    №%d: %s" % [int(known_index) + 1, known_name]
+	shells_label.text = "Патронов: %d    •    Текущий: %s%s" % [GameManager.shells.size(), live_known, intel_text]
 	if table_scene and table_scene.has_method("set_game_state"):
 		table_scene.set_game_state(GameManager.current_turn, GameManager.shells.size(), GameManager.game_active)
 	if table_scene and table_scene.has_method("set_cosmetics"):
