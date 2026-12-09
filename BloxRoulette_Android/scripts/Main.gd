@@ -9,6 +9,8 @@ var player_items_box: HBoxContainer
 var shoot_self_button: Button
 var shoot_dealer_button: Button
 var item_buttons: Array[Button] = []
+var table_scene: Node3D
+var last_seen_turn := ""
 
 func _ready() -> void:
 	_build_ui()
@@ -27,7 +29,7 @@ func _build_ui() -> void:
 	viewport.size = Vector2i(1280, 720)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	viewport_container.add_child(viewport)
-	var table_scene := load("res://scenes/TableScene.tscn").instantiate()
+	table_scene = load("res://scenes/TableScene.tscn").instantiate()
 	viewport.add_child(table_scene)
 
 	var bg := ColorRect.new()
@@ -83,11 +85,11 @@ func _build_ui() -> void:
 	root.add_child(action_row)
 
 	shoot_dealer_button = _make_button("Стрелять в Дилера")
-	shoot_dealer_button.pressed.connect(func(): GameManager.player_shoot("dealer"))
+	shoot_dealer_button.pressed.connect(func():\n\t\tif table_scene: table_scene.play_shot_effect()\n\t\tGameManager.player_shoot("dealer"))
 	action_row.add_child(shoot_dealer_button)
 
 	shoot_self_button = _make_button("Стрелять в себя")
-	shoot_self_button.pressed.connect(func(): GameManager.player_shoot("player"))
+	shoot_self_button.pressed.connect(func():\n\t\tif table_scene: table_scene.play_shot_effect()\n\t\tGameManager.player_shoot("player"))
 	action_row.add_child(shoot_self_button)
 
 	var items_title := Label.new()
@@ -136,7 +138,7 @@ func _make_button(text_value: String) -> Button:
 func _refresh() -> void:
 	if not is_inside_tree():
 		return
-	status_label.text = "РАУНД %d / 3    •    %s" % [GameManager.round_number, "ТВОЙ ХОД" if GameManager.current_turn == "player" else "ХОД ДИЛЕРА"]
+	status_label.text = "РАУНД %d / 3    •    %s" % [GameManager.round_number, "ТВОЙ ХОД" if GameManager.current_turn == "player" else "ХОД ДИЛЕРА"]\n\tif last_seen_turn != GameManager.current_turn:\n\t\tlast_seen_turn = GameManager.current_turn\n\t\tif GameManager.current_turn == "dealer" and table_scene:\n\t\t\ttable_scene.play_dealer_turn()
 	hp_label.text = "ТЫ  %d/%d     |     ДИЛЕР  %d/%d" % [GameManager.player_hp, GameManager.player_max_hp, GameManager.dealer_hp, GameManager.dealer_max_hp]
 	var live_known := "?" if GameManager.known_current_shell == "" else ("боевой" if GameManager.known_current_shell == "live" else "холостой")
 	shells_label.text = "Патронов в зарядке: %d    •    Текущий: %s" % [GameManager.shells.size(), live_known]
@@ -150,7 +152,7 @@ func _refresh() -> void:
 		b.custom_minimum_size = Vector2(150, 48)
 		b.tooltip_text = str(ItemDatabase.ITEMS[item_id]["description"])
 		b.disabled = not can_act
-		b.pressed.connect(func(id: String = item_id): GameManager.player_use_item(id))
+		b.pressed.connect(func(id: String = item_id):\n\t\t\tif table_scene: table_scene.play_item_effect()\n\t\t\tGameManager.player_use_item(id))
 		player_items_box.add_child(b)
 	if not GameManager.game_active:
 		shoot_dealer_button.disabled = true
