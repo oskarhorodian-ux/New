@@ -268,7 +268,7 @@ func _build_item_showcase() -> void:
 	var brass := _mat(Color("#a9824f"), 0.32, 0.58)
 	var steel := _mat(Color("#55585a"), 0.3, 0.72)
 	var ivory := _mat(Color("#c5b69d"), 0.82)
-	var glass := _mat(Color("#789b9a", 0.72), 0.18, 0.25)
+	var glass := _mat(Color("#789b9a"), 0.18, 0.25)
 	var base := _mat(Color("#151718"), 0.52)
 	for i in range(9):
 		var x := -1.72 + float(i) * 0.43
