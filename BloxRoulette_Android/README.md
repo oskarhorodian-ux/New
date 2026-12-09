@@ -19,7 +19,7 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 - Turn handling, including the blank-shell extra turn when shooting yourself. If the Dealer ends a round during the Dealer's turn, the Dealer automatically opens the next round; if the player ends it, the player opens next.
 - The nine v21 item types: magnifying glass, screwdriver, handsaw, handcuffs, cigarettes, inverter, burner phone, expired medicine and adrenaline. Burner Phone knowledge is remembered as shells advance.
 - Dealer decision logic plus optional PRO Dealer mode: one extra Dealer item, more aggressive item use, strategic shell inversion, and doubled match payout including banked round rewards.
-- Last Chance restart state after defeat; the original Roblox-only character-death side effect is intentionally not carried into the standalone game.
+- Last Chance prompt after defeat with separate restart and surrender actions; surrender returns to the idle game state without carrying over the original Roblox-only character-death side effect.
 - Local progress save file using Godot's `user://` storage, including coins, wins, games, current streak and best streak, with a backup save for recovery.
 - Touch-friendly landscape HUD with scrollable inventory, round/health/shell status, local coin/win counters and large action buttons.
 - First-person player forearms and an original cosmetic shotgun model with 12 selectable skins; generated sound effects are cached after first use to reduce repeat allocations.
