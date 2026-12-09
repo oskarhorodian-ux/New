@@ -4,6 +4,7 @@ var title_label: Label
 var status_label: Label
 var hp_label: Label
 var shells_label: Label
+var stats_label: Label
 var message_label: RichTextLabel
 var player_items_box: HBoxContainer
 var shoot_self_button: Button
@@ -53,6 +54,12 @@ func _build_ui() -> void:
 	title_label.add_theme_font_size_override("font_size", 30)
 	title_label.add_theme_color_override("font_color", Color("#d6c6b0"))
 	root.add_child(title_label)
+
+	stats_label = Label.new()
+	stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stats_label.add_theme_font_size_override("font_size", 14)
+	stats_label.add_theme_color_override("font_color", Color("#bca88f"))
+	root.add_child(stats_label)
 
 	status_label = Label.new()
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -104,10 +111,14 @@ func _build_ui() -> void:
 	items_title.add_theme_color_override("font_color", Color("#c6a77d"))
 	root.add_child(items_title)
 
+	var items_scroll := HScrollContainer.new()
+	items_scroll.custom_minimum_size = Vector2(0, 60)
+	items_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.add_child(items_scroll)
 	player_items_box = HBoxContainer.new()
 	player_items_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	player_items_box.add_theme_constant_override("separation", 8)
-	root.add_child(player_items_box)
+	items_scroll.add_child(player_items_box)
 
 	message_label = RichTextLabel.new()
 	message_label.bbcode_enabled = true
@@ -121,7 +132,9 @@ func _build_ui() -> void:
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(bottom)
 	var new_game_button := _make_button("Новая игра")
-	new_game_button.pressed.connect(func(): GameManager.start_new_game())
+	new_game_button.pressed.connect(func():
+		message_label.clear()
+		GameManager.start_new_game())
 	bottom.add_child(new_game_button)
 
 func _make_button(text_value: String) -> Button:
@@ -145,10 +158,14 @@ func _refresh() -> void:
 	if not is_inside_tree():
 		return
 	status_label.text = "РАУНД %d / 3    •    %s" % [GameManager.round_number, "ТВОЙ ХОД" if GameManager.current_turn == "player" else "ХОД ДИЛЕРА"]
+	stats_label.text = "МОНЕТЫ: %d    •    ПОБЕДЫ: %d" % [int(GameManager.progress.get("coins", 0)), int(GameManager.progress.get("wins", 0))]
 	if last_seen_turn != GameManager.current_turn:
 		last_seen_turn = GameManager.current_turn
-		if GameManager.current_turn == "dealer" and table_scene:
-			table_scene.play_dealer_turn()
+		if table_scene:
+			if GameManager.current_turn == "dealer":
+				table_scene.play_dealer_turn()
+			elif GameManager.game_active:
+				table_scene.play_player_turn()
 	hp_label.text = "ТЫ  %d/%d     |     ДИЛЕР  %d/%d" % [GameManager.player_hp, GameManager.player_max_hp, GameManager.dealer_hp, GameManager.dealer_max_hp]
 	var live_known := "?" if GameManager.known_current_shell == "" else ("боевой" if GameManager.known_current_shell == "live" else "холостой")
 	shells_label.text = "Патронов в зарядке: %d    •    Текущий: %s" % [GameManager.shells.size(), live_known]
