@@ -10,7 +10,7 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 
 ## Current prototype
 - Original procedural 3D table scene with first-person camera, stylized seated Dealer, warm overhead spotlight, shell tray and item cards. It is rendered behind the gameplay HUD.
-- Dealer idle head movement and turn gesture; separate Dealer shot gesture with flash and camera feedback; Dealer hand-reach animation and table glow when using items; Dealer hit reaction; player shot recoil/light flash; warm glow on item use.
+- Dealer idle head movement and subtle breathing, turn gesture, detailed coat/tie/hat silhouette, and visible overhead brass lamp; separate Dealer shot gesture with flash and camera feedback; Dealer hand-reach animation and table glow when using items; Dealer hit reaction; player shot recoil/light flash; warm glow on item use.
 - 3D shell tray updates its visible shell count from game state; a subtle light marks whose turn it is, and the Dealer posture shifts between turns. These indicators are connected to the gameplay state.
 - Original synthesized 3D one-shot audio for player/Dealer shots, item use, turn changes and Dealer hit reactions. Audio is generated in code; no third-party game audio is bundled.
 - Player vs Dealer, three rounds.
@@ -22,7 +22,7 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 - Last Chance prompt after defeat with separate restart and surrender actions; surrender returns to the idle game state without carrying over the original Roblox-only character-death side effect.
 - Local progress save file using Godot's `user://` storage, including coins, wins, games, current streak and best streak, with a backup save for recovery.
 - Touch-friendly landscape HUD with scrollable inventory, round/health/shell status, local coin/win counters and large action buttons.
-- In-game rules guide explaining turn flow, all nine items, shell intel and PRO mode.
+- In-game rules guide explaining turn flow, all nine items, shell intel and PRO mode; shop/rules overlays can also be closed with Escape when using a keyboard.
 - Persistent sound on/off control; the setting is saved locally and can be changed at any time.
 - First-person player forearms and an original cosmetic shotgun model with 12 selectable skins; generated sound effects are cached after first use to reduce repeat allocations.
 - Cosmetic shop with the 12 v21 shotgun skin names/prices and 18 Dealer accessories, coin purchases, ownership, equipment selection, and local persistence. Dealer accessories have original low-poly visual approximations positioned on the Dealer model.
