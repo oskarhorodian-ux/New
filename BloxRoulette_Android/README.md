@@ -15,9 +15,9 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 - Original synthesized 3D one-shot audio for player/Dealer shots, item use, turn changes and Dealer hit reactions. Audio is generated in code; no third-party game audio is bundled.
 - Player vs Dealer, three rounds.
 - Shared randomized health per round and live/blank shell loading.
-- v21 economy: round rewards (50 × round), final-game reward (300 base), +25% streak bonus, streak reset on defeat, and best-streak tracking.
+- v21 economy: round rewards (50 × round), final-game reward (300 base), +25% streak bonus, streak reset on defeat, and best-streak tracking. PRO mode credits round rewards immediately and banks an additional payout for a full-match win.
 - Turn handling, including the blank-shell extra turn when shooting yourself. If the Dealer ends a round during the Dealer's turn, the Dealer automatically opens the next round; if the player ends it, the player opens next.
-- The nine v21 item types: magnifying glass, screwdriver, handsaw, handcuffs, cigarettes, inverter, burner phone, expired medicine and adrenaline. Burner Phone knowledge is remembered as shells advance.
+- The nine v21 item types: magnifying glass, screwdriver, handsaw, handcuffs, cigarettes, inverter, burner phone, expired medicine and adrenaline. Burner Phone knowledge is remembered as shells advance and shown in the HUD.
 - Dealer decision logic plus optional PRO Dealer mode: one extra Dealer item, more aggressive item use, strategic shell inversion, and doubled match payout including banked round rewards.
 - Last Chance prompt after defeat with separate restart and surrender actions; surrender returns to the idle game state without carrying over the original Roblox-only character-death side effect.
 - Local progress save file using Godot's `user://` storage, including coins, wins, games, current streak and best streak, with a backup save for recovery.
