@@ -14,11 +14,12 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 - 3D shell tray updates its visible shell count from game state; a subtle light marks whose turn it is, and the Dealer posture shifts between turns. These indicators are connected to the gameplay state.
 - Original synthesized 3D one-shot audio for player/Dealer shots, item use, turn changes and Dealer hit reactions. Audio is generated in code; no third-party game audio is bundled.
 - Player vs Dealer, three rounds.
-- Randomized health and live/blank shell loading.
+- Shared randomized health per round and live/blank shell loading.
+- v21 economy: round rewards (50 × round), final-game reward (300 base), +25% streak bonus, streak reset on defeat, and best-streak tracking.
 - Turn handling, including the blank-shell extra turn when shooting yourself.
 - The nine v21 item types: magnifying glass, screwdriver, handsaw, handcuffs, cigarettes, inverter, burner phone, expired medicine and adrenaline.
 - Basic Dealer decision logic.
-- Local progress save file using Godot's `user://` storage.
+- Local progress save file using Godot's `user://` storage, including coins, wins, games, current streak and best streak.
 - Touch-friendly landscape HUD with scrollable inventory, round/health/shell status, local coin/win counters and large action buttons.
 - First-person player forearms with short action animations; generated sound effects are cached after first use to reduce repeat allocations.
 
