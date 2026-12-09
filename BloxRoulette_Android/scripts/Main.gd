@@ -16,6 +16,8 @@ var new_game_button: Button
 var surrender_button: Button
 var shop_button: Button
 var sound_button: Button
+var rules_button: Button
+var rules_panel: PanelContainer
 var shop_panel: PanelContainer
 var shop_items_box: VBoxContainer
 var shop_category := "gun"
@@ -169,7 +171,12 @@ func _build_ui() -> void:
 	sound_button.custom_minimum_size = Vector2(150, 54)
 	sound_button.pressed.connect(_toggle_sound)
 	bottom.add_child(sound_button)
+	rules_button = _make_button("ПРАВИЛА")
+	rules_button.custom_minimum_size = Vector2(145, 54)
+	rules_button.pressed.connect(_toggle_rules)
+	bottom.add_child(rules_button)
 	_build_shop_panel()
+	_build_rules_panel()
 
 func _make_button(text_value: String) -> Button:
 	var button := Button.new()
@@ -326,6 +333,73 @@ func _build_shop_panel() -> void:
 	shop_items_box.add_theme_constant_override("separation", 7)
 	scroll.add_child(shop_items_box)
 	_refresh_shop()
+
+
+func _build_rules_panel() -> void:
+	rules_panel = PanelContainer.new()
+	rules_panel.visible = false
+	rules_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	rules_panel.position = Vector2(-300, -230)
+	rules_panel.size = Vector2(600, 460)
+	rules_panel.custom_minimum_size = Vector2(540, 420)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#171414")
+	style.border_color = Color("#9b7447")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 20
+	style.content_margin_right = 20
+	style.content_margin_top = 16
+	style.content_margin_bottom = 16
+	rules_panel.add_theme_stylebox_override("panel", style)
+	add_child(rules_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	rules_panel.add_child(layout)
+	var heading_row := HBoxContainer.new()
+	layout.add_child(heading_row)
+	var heading := Label.new()
+	heading.text = "ПРАВИЛА И ПРЕДМЕТЫ"
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_theme_font_size_override("font_size", 22)
+	heading.add_theme_color_override("font_color", Color("#d8bd91"))
+	heading_row.add_child(heading)
+	var close := _make_button("ЗАКРЫТЬ")
+	close.custom_minimum_size = Vector2(110, 42)
+	close.pressed.connect(func(): rules_panel.visible = false)
+	heading_row.add_child(close)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(scroll)
+	var text_box := VBoxContainer.new()
+	text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_box.add_theme_constant_override("separation", 8)
+	scroll.add_child(text_box)
+	var rules := [
+		"ЦЕЛЬ: победить Дилера в трёх раундах. У обоих одинаковый запас здоровья в начале раунда.",
+		"ХОД: выбери выстрел в Дилера или в себя. Холостой выстрел в себя сохраняет ход. После остальных выстрелов ход переходит сопернику.",
+		"ПАТРОНЫ: состав зарядки случайный. Лупа показывает текущий патрон; Телефон — один из следующих. Известная информация сдвигается после выстрела.",
+		"ЛУПА — раскрывает текущий патрон. ОТВЁРТКА — удаляет его без потери хода.",
+		"НОЖОВКА — усиливает следующий выстрел. НАРУЧНИКИ — заставляют соперника пропустить ход.",
+		"СИГАРЕТЫ — восстанавливают 1 HP. РЕВЕРСЕР — меняет текущий патрон на противоположный.",
+		"ТЕЛЕФОН — раскрывает случайный следующий патрон. ПРОСРОЧЕННЫЕ ТАБЛЕТКИ — случайно дают +2 или −2 HP.",
+		"АДРЕНАЛИН — крадёт случайный предмет соперника и сразу применяет его. Сам Адреналин украсть нельзя.",
+		"ПРЕДМЕТЫ не расходуют выстрел игрока. Но предметы Дилера могут привести к немедленному продолжению его хода.",
+		"PRO DEALER — усложнённый соперник с дополнительным предметом и увеличенной наградой за полную победу. Монеты игровые, без вывода денег."
+	]
+	for rule in rules:
+		var label := Label.new()
+		label.text = "• " + rule
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.add_theme_color_override("font_color", Color("#ded0bd"))
+		text_box.add_child(label)
+
+func _toggle_rules() -> void:
+	rules_panel.visible = not rules_panel.visible
+	if rules_panel.visible:
+		shop_panel.visible = false
 
 func _toggle_shop() -> void:
 	shop_panel.visible = not shop_panel.visible
