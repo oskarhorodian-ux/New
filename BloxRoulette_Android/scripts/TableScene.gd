@@ -13,6 +13,8 @@ var player_turn_light: OmniLight3D
 var dealer_turn_light: OmniLight3D
 var state_tween: Tween
 var sfx_players: Array[AudioStreamPlayer3D] = []
+var sfx_cache: Dictionary = {}
+var player_hands: Node3D
 
 func _ready() -> void:
 	_build_world()
@@ -23,6 +25,7 @@ func _ready() -> void:
 	_build_lighting()
 	_build_state_indicators()
 	_build_audio()
+	_build_player_hands()
 	_start_dealer_idle()
 
 func _mat(color: Color, roughness: float = 0.82, metallic: float = 0.0) -> StandardMaterial3D:
@@ -166,6 +169,7 @@ func play_dealer_turn() -> void:
 
 func play_shot_effect() -> void:
 	_play_sfx("shot")
+	_animate_player_action("shot")
 	if camera == null:
 		return
 	var flash := OmniLight3D.new()
@@ -185,6 +189,7 @@ func play_shot_effect() -> void:
 
 func play_item_effect() -> void:
 	_play_sfx("item")
+	_animate_player_action("item")
 	var glow := OmniLight3D.new()
 	glow.light_color = Color("#c59b67")
 	glow.light_energy = 1.6
@@ -408,5 +413,37 @@ func _play_sfx(kind: String) -> void:
 			break
 	if player == null:
 		player = sfx_players[0]
-	player.stream = _make_sfx(kind)
+	if not sfx_cache.has(kind):
+		sfx_cache[kind] = _make_sfx(kind)
+	player.stream = sfx_cache[kind]
 	player.play()
+
+
+func _build_player_hands() -> void:
+	if camera == null:
+		return
+	player_hands = Node3D.new()
+	player_hands.name = "FirstPersonHands"
+	camera.add_child(player_hands)
+	var sleeve := _mat(Color("#242326"), 0.9)
+	var cuff := _mat(Color("#8c6840"), 0.38, 0.35)
+	var skin := _mat(Color("#9a7864"), 0.95)
+	for side in [-1.0, 1.0]:
+		var arm := Node3D.new()
+		arm.name = "LeftHand" if side < 0.0 else "RightHand"
+		arm.position = Vector3(side * 0.43, -0.48, -0.88)
+		player_hands.add_child(arm)
+		var forearm := _box(arm, Vector3(0.19, 0.22, 0.52), Vector3(0, -0.03, 0), sleeve)
+		forearm.rotation.x = deg_to_rad(-12.0)
+		_box(arm, Vector3(0.2, 0.045, 0.06), Vector3(0, 0.07, -0.17), cuff)
+		_sphere(arm, 0.105, Vector3(0, -0.02, -0.29), skin)
+
+func _animate_player_action(kind: String) -> void:
+	if player_hands == null:
+		return
+	var distance := 0.10 if kind == "shot" else 0.055
+	var duration := 0.07 if kind == "shot" else 0.14
+	var start := player_hands.position
+	var tween := create_tween()
+	tween.tween_property(player_hands, "position", start + Vector3(0, -distance, distance * 0.45), duration)
+	tween.tween_property(player_hands, "position", start, duration * 1.7)
