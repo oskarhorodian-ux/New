@@ -1,0 +1,123 @@
+package com.chesshelper
+
+import android.app.Activity
+import android.content.Intent
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.graphics.Color
+import android.view.Gravity
+import android.widget.*
+
+class MainActivity : Activity() {
+    private val purple = Color.rgb(153, 92, 255)
+    private val captureRequest = 4102
+    private lateinit var status: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(12, 10, 20)
+        window.navigationBarColor = Color.rgb(12, 10, 20)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(24, 34, 24, 24)
+            setBackgroundColor(Color.rgb(13, 11, 22))
+        }
+        val logo = TextView(this).apply {
+            text = "♞"
+            textSize = 58f
+            setTextColor(purple)
+            gravity = Gravity.CENTER
+        }
+        val title = TextView(this).apply {
+            text = "CHESS HELPER"
+            textSize = 26f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        }
+        val subtitle = TextView(this).apply {
+            text = "Умный помощник поверх шахматной площадки"
+            textSize = 14f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+        }
+        status = TextView(this).apply {
+            text = "Сначала разреши необходимые доступы"
+            textSize = 14f
+            setTextColor(Color.rgb(202, 180, 255))
+            gravity = Gravity.CENTER
+            setPadding(8, 24, 8, 18)
+        }
+        root.addView(logo); root.addView(title); root.addView(subtitle)
+        root.addView(status)
+        root.addView(actionButton("РАЗРЕШИТЬ ТРАНСЛЯЦИЮ ЭКРАНА") { requestCapture() })
+        root.addView(actionButton("РАЗРЕШИТЬ ПОВЕРХ ДРУГИХ") { requestOverlay() })
+        root.addView(actionButton("ВКЛ / ВЫКЛ ПОМОЩНИК") { toggleOverlay() })
+        val note = TextView(this).apply {
+            text = "Без встроенной шахматной доски. Приложение предназначено для анализа внешней шахматной площадки. Распознавание позиции и движок анализа будут добавлены следующим этапом."
+            textSize = 12f
+            setTextColor(Color.GRAY)
+            setPadding(8, 24, 8, 0)
+            gravity = Gravity.CENTER
+        }
+        root.addView(note)
+        setContentView(root)
+    }
+
+    private fun actionButton(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        setTextColor(Color.WHITE)
+        setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(66, 42, 105)))
+        textSize = 14f
+        setOnClickListener { action() }
+        val p = LinearLayout.LayoutParams(-1, 58)
+        p.setMargins(0, 8, 0, 8)
+        layoutParams = p
+    }
+
+    private fun requestCapture() {
+        val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        startActivityForResult(manager.createScreenCaptureIntent(), captureRequest)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == captureRequest) {
+            if (resultCode == RESULT_OK && data != null) {
+                CaptureGrant.resultCode = resultCode
+                CaptureGrant.data = data
+                status.text = "Разрешение трансляции получено"
+            } else status.text = "Трансляция экрана не разрешена"
+        }
+    }
+
+    private fun requestOverlay() {
+        if (!Settings.canDrawOverlays(this)) {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        } else status.text = "Разрешение поверх других уже включено"
+    }
+
+    private fun toggleOverlay() {
+        if (!Settings.canDrawOverlays(this)) {
+            status.text = "Сначала разреши отображение поверх других приложений"
+            requestOverlay()
+            return
+        }
+        val intent = Intent(this, OverlayService::class.java)
+        if (OverlayService.running) {
+            stopService(intent)
+            status.text = "Помощник выключен"
+        } else {
+            startService(intent)
+            status.text = "Плавающая кнопка включена"
+        }
+    }
+}
+
+object CaptureGrant {
+    var resultCode: Int = Activity.RESULT_CANCELED
+    var data: Intent? = null
+}
