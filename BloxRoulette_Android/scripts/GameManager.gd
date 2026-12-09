@@ -24,6 +24,8 @@ var player_saw := false
 var dealer_saw := false
 var known_current_shell := ""
 var dealer_known_current_shell := ""
+var player_known_shells: Dictionary = {}
+var dealer_known_shells: Dictionary = {}
 var last_message := ""
 var game_active := false
 var player_won := false
@@ -57,6 +59,8 @@ func _start_round() -> void:
 	dealer_saw = false
 	known_current_shell = ""
 	dealer_known_current_shell = ""
+	player_known_shells.clear()
+	dealer_known_shells.clear()
 	_reload_shells()
 	_give_round_items()
 	current_turn = "player"
@@ -79,6 +83,8 @@ func _reload_shells() -> void:
 	shells.shuffle()
 	known_current_shell = ""
 	dealer_known_current_shell = ""
+	player_known_shells.clear()
+	dealer_known_shells.clear()
 	_log("Зарядка обновлена: %d патронов." % shells.size())
 
 func _log(message: String) -> void:
@@ -93,8 +99,21 @@ func _current_shell() -> String:
 func _consume_shell() -> String:
 	var shell := _current_shell()
 	shells.pop_front()
-	known_current_shell = ""
-	dealer_known_current_shell = ""
+	# Shift remembered future-shell indices after the front shell is consumed.
+	var shifted_player: Dictionary = {}
+	for key in player_known_shells.keys():
+		var next_index := int(key) - 1
+		if next_index >= 0:
+			shifted_player[next_index] = player_known_shells[key]
+	player_known_shells = shifted_player
+	var shifted_dealer: Dictionary = {}
+	for key in dealer_known_shells.keys():
+		var next_index := int(key) - 1
+		if next_index >= 0:
+			shifted_dealer[next_index] = dealer_known_shells[key]
+	dealer_known_shells = shifted_dealer
+	known_current_shell = str(player_known_shells.get(0, ""))
+	dealer_known_current_shell = str(dealer_known_shells.get(0, ""))
 	if shells.is_empty():
 		_log("Зарядка опустела.")
 	return shell
@@ -159,8 +178,10 @@ func _apply_item(owner: String, item_id: String) -> void:
 			var revealed := _current_shell()
 			if is_player:
 				known_current_shell = revealed
+				player_known_shells[0] = revealed
 			else:
 				dealer_known_current_shell = revealed
+				dealer_known_shells[0] = revealed
 			_log("%s использует Лупу: текущий патрон — %s." % [_owner_name(owner), _shell_name(revealed)])
 		"screwdriver":
 			var removed := _consume_shell()
@@ -190,12 +211,18 @@ func _apply_item(owner: String, item_id: String) -> void:
 			shells[0] = "blank" if shell == "live" else "live"
 			if is_player:
 				known_current_shell = shells[0]
+				player_known_shells[0] = shells[0]
 			else:
 				dealer_known_current_shell = shells[0]
+				dealer_known_shells[0] = shells[0]
 			_log("%s меняет тип текущего патрона." % _owner_name(owner))
 		"burner_phone":
 			if shells.size() > 1:
 				var index := randi_range(1, shells.size() - 1)
+				if is_player:
+					player_known_shells[index] = shells[index]
+				else:
+					dealer_known_shells[index] = shells[index]
 				_log("%s узнаёт: патрон №%d — %s." % [_owner_name(owner), index + 1, _shell_name(shells[index])])
 			else:
 				_log("Телефон не нашёл следующих патронов.")
