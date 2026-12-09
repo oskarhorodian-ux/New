@@ -130,6 +130,13 @@ func _build_dealer() -> void:
 	var lapel := _mat(Color("#29272a"), 0.72)
 	_box(dealer_root, Vector3(0.12, 0.62, 0.035), Vector3(-0.16, 1.49, 0.27), lapel)
 	_box(dealer_root, Vector3(0.12, 0.62, 0.035), Vector3(0.16, 1.49, 0.27), lapel)
+	# Burgundy tie and brass coat buttons add readable silhouette detail.
+	var tie_mat := _mat(Color("#542b2c"), 0.58)
+	_box(dealer_root, Vector3(0.12, 0.31, 0.035), Vector3(0, 1.48, 0.285), tie_mat)
+	_box(dealer_root, Vector3(0.18, 0.10, 0.045), Vector3(0, 1.64, 0.29), tie_mat)
+	var button_mat := _mat(Color("#a9824f"), 0.3, 0.62)
+	for button_y in [1.31, 1.48]:
+		_sphere(dealer_root, 0.025, Vector3(0.24, button_y, 0.275), button_mat)
 
 	dealer_head = Node3D.new()
 	dealer_head.name = "HeadPivot"
@@ -231,6 +238,12 @@ func _build_props() -> void:
 		inset.rotation.y = card.rotation.y
 
 func _build_lighting() -> void:
+	# Visible hanging brass lamp gives the table a grounded light source.
+	var lamp_dark := _mat(Color("#211b18"), 0.42, 0.25)
+	var lamp_brass := _mat(Color("#8c6840"), 0.3, 0.62)
+	_cylinder(self, 0.025, 0.62, Vector3(0, 4.12, -1.3), lamp_dark)
+	_cylinder(self, 0.34, 0.12, Vector3(0, 3.78, -1.3), lamp_brass)
+	_cylinder(self, 0.24, 0.025, Vector3(0, 3.70, -1.3), _mat(Color("#e1bd87"), 0.35))
 	var key := SpotLight3D.new()
 	key.position = Vector3(0, 4.3, -1.3)
 	key.rotation_degrees = Vector3(-90, 0, 0)
