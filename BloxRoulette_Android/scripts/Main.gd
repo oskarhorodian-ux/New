@@ -10,6 +10,7 @@ var player_items_box: HBoxContainer
 var shoot_self_button: Button
 var shoot_dealer_button: Button
 var pro_mode_button: Button
+var new_game_button: Button
 var item_buttons: Array[Button] = []
 var table_scene: Node3D
 var last_seen_turn := ""
@@ -140,7 +141,7 @@ func _build_ui() -> void:
 		GameManager.pro_mode = not GameManager.pro_mode
 		_refresh())
 	bottom.add_child(pro_mode_button)
-	var new_game_button := _make_button("Новая игра")
+	new_game_button = _make_button("Новая игра")
 	new_game_button.pressed.connect(func():
 		message_label.clear()
 		GameManager.start_new_game())
@@ -181,6 +182,7 @@ func _refresh() -> void:
 	if table_scene and table_scene.has_method("set_game_state"):
 		table_scene.set_game_state(GameManager.current_turn, GameManager.shells.size(), GameManager.game_active)
 	pro_mode_button.text = "PRO DEALER: ВКЛ" if GameManager.pro_mode else "PRO DEALER: ВЫКЛ"
+	new_game_button.text = "ПОСЛЕДНИЙ ШАНС" if GameManager.last_chance_available else "НОВАЯ ИГРА"
 	pro_mode_button.disabled = GameManager.game_active
 	var can_act := GameManager.game_active and GameManager.current_turn == "player"
 	shoot_dealer_button.disabled = not can_act
