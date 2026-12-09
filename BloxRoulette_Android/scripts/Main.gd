@@ -209,10 +209,7 @@ func _refresh() -> void:
 		b.custom_minimum_size = Vector2(150, 48)
 		b.tooltip_text = str(ItemDatabase.ITEMS[item_id]["description"])
 		b.disabled = not can_act
-		b.pressed.connect(func(id: String = item_id):
-			if table_scene:
-				table_scene.play_item_effect()
-			GameManager.player_use_item(id))
+		b.pressed.connect(_on_player_item_pressed.bind(str(item_id)))
 		player_items_box.add_child(b)
 	if not GameManager.game_active:
 		shoot_dealer_button.disabled = true
@@ -336,11 +333,20 @@ func _refresh_shop() -> void:
 		var action := _make_button("НАДЕТО" if equipped == item_id else ("НАДЕТЬ" if owned.has(item_id) else "КУПИТЬ"))
 		action.custom_minimum_size = Vector2(125, 40)
 		action.disabled = equipped == item_id or (not owned.has(item_id) and int(GameManager.progress.get("coins", 0)) < int(item.get("price", 0)))
-		action.pressed.connect(func(id: String = str(item_id)):
-			if owned.has(id):
-				GameManager.equip_cosmetic(shop_category, id)
-			else:
-				if not GameManager.buy_cosmetic(shop_category, id):
-					_show_message("Недостаточно монет для покупки.")
-			_refresh_shop())
+		action.pressed.connect(_on_shop_item_pressed.bind(str(item_id)))
 		row.add_child(action)
+
+func _on_player_item_pressed(item_id: String) -> void:
+	if table_scene:
+		table_scene.play_item_effect()
+	GameManager.player_use_item(item_id)
+
+func _on_shop_item_pressed(item_id: String) -> void:
+	var owned_key := "owned_guns" if shop_category == "gun" else "owned_accessories"
+	var owned: Array = GameManager.progress.get(owned_key, [])
+	if owned.has(item_id):
+		GameManager.equip_cosmetic(shop_category, item_id)
+	else:
+		if not GameManager.buy_cosmetic(shop_category, item_id):
+			_show_message("Недостаточно монет для покупки.")
+	_refresh_shop()
