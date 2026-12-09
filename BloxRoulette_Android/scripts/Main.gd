@@ -11,6 +11,10 @@ var shoot_self_button: Button
 var shoot_dealer_button: Button
 var pro_mode_button: Button
 var new_game_button: Button
+var shop_button: Button
+var shop_panel: PanelContainer
+var shop_items_box: VBoxContainer
+var shop_category := "gun"
 var item_buttons: Array[Button] = []
 var table_scene: Node3D
 var last_seen_turn := ""
@@ -146,6 +150,10 @@ func _build_ui() -> void:
 		message_label.clear()
 		GameManager.start_new_game())
 	bottom.add_child(new_game_button)
+	shop_button = _make_button("МАГАЗИН")
+	shop_button.pressed.connect(_toggle_shop)
+	bottom.add_child(shop_button)
+	_build_shop_panel()
 
 func _make_button(text_value: String) -> Button:
 	var button := Button.new()
@@ -181,6 +189,8 @@ func _refresh() -> void:
 	shells_label.text = "Патронов в зарядке: %d    •    Текущий: %s" % [GameManager.shells.size(), live_known]
 	if table_scene and table_scene.has_method("set_game_state"):
 		table_scene.set_game_state(GameManager.current_turn, GameManager.shells.size(), GameManager.game_active)
+	if table_scene and table_scene.has_method("set_cosmetics"):
+		table_scene.set_cosmetics(str(GameManager.progress.get("equipped_gun", "classic")), str(GameManager.progress.get("equipped_accessory", "")))
 	pro_mode_button.text = "PRO DEALER: ВКЛ" if GameManager.pro_mode else "PRO DEALER: ВЫКЛ"
 	new_game_button.text = "ПОСЛЕДНИЙ ШАНС" if GameManager.last_chance_available else "НОВАЯ ИГРА"
 	pro_mode_button.disabled = GameManager.game_active
@@ -218,3 +228,101 @@ func _on_game_finished(won: bool) -> void:
 		message_label.append_text("[color=#d8b46f]ПОБЕДА![/color]\n")
 	else:
 		message_label.append_text("[color=#c96d63]ПОРАЖЕНИЕ[/color]\n")
+
+func _build_shop_panel() -> void:
+	shop_panel = PanelContainer.new()
+	shop_panel.visible = false
+	shop_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	shop_panel.position = Vector2(-310, -255)
+	shop_panel.size = Vector2(620, 510)
+	shop_panel.custom_minimum_size = Vector2(560, 440)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("#171414")
+	panel_style.border_color = Color("#9b7447")
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(8)
+	panel_style.content_margin_left = 18
+	panel_style.content_margin_right = 18
+	panel_style.content_margin_top = 14
+	panel_style.content_margin_bottom = 14
+	shop_panel.add_theme_stylebox_override("panel", panel_style)
+	add_child(shop_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 10)
+	shop_panel.add_child(layout)
+	var heading_row := HBoxContainer.new()
+	layout.add_child(heading_row)
+	var heading := Label.new()
+	heading.text = "МАГАЗИН КОСМЕТИКИ"
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_theme_font_size_override("font_size", 22)
+	heading.add_theme_color_override("font_color", Color("#d8bd91"))
+	heading_row_add(heading_row, heading)
+	var close_button := _make_button("ЗАКРЫТЬ")
+	close_button.custom_minimum_size = Vector2(110, 42)
+	close_button.pressed.connect(func(): shop_panel.visible = false)
+	heading_row.add_child(close_button)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	layout.add_child(tabs)
+	var guns_tab := _make_button("СКИНЫ ДРОБОВИКА")
+	guns_tab.custom_minimum_size = Vector2(230, 44)
+	guns_tab.pressed.connect(func():
+		shop_category = "gun"
+		_refresh_shop())
+	tabs.add_child(guns_tab)
+	var dealer_tab := _make_button("АКСЕССУАРЫ ДИЛЕРА")
+	dealer_tab.custom_minimum_size = Vector2(230, 44)
+	dealer_tab.pressed.connect(func():
+		shop_category = "dealer"
+		_refresh_shop())
+	tabs.add_child(dealer_tab)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(scroll)
+	shop_items_box = VBoxContainer.new()
+	shop_items_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop_items_box.add_theme_constant_override("separation", 7)
+	scroll.add_child(shop_items_box)
+	_refresh_shop()
+
+func _heading_row_add(parent: HBoxContainer, child: Control) -> void:
+	parent.add_child(child)
+
+func _toggle_shop() -> void:
+	shop_panel.visible = not shop_panel.visible
+	if shop_panel.visible:
+		_refresh_shop()
+
+func _refresh_shop() -> void:
+	if shop_items_box == null:
+		return
+	for child in shop_items_box.get_children():
+		child.queue_free()
+	var catalogue: Dictionary = CosmeticDB.GUN_SKINS if shop_category == "gun" else CosmeticDB.DEALER_ACCESSORIES
+	var owned_key := "owned_guns" if shop_category == "gun" else "owned_accessories"
+	var equipped_key := "equipped_gun" if shop_category == "gun" else "equipped_accessory"
+	var owned: Array = GameManager.progress.get(owned_key, [])
+	var equipped := str(GameManager.progress.get(equipped_key, ""))
+	for item_id in catalogue.keys():
+		var item: Dictionary = catalogue[item_id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		shop_items_box.add_child(row)
+		var info := Label.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.text = "%s  •  %s" % [str(item.get("name", item_id)), "КУПЛЕНО" if owned.has(item_id) else "%d МОНЕТ" % int(item.get("price", 0))]
+		info.add_theme_color_override("font_color", Color("#ded0bd"))
+		row.add_child(info)
+		var action := _make_button("НАДЕТО" if equipped == item_id else ("НАДЕТЬ" if owned.has(item_id) else "КУПИТЬ"))
+		action.custom_minimum_size = Vector2(125, 40)
+		action.disabled = equipped == item_id or (not owned.has(item_id) and int(GameManager.progress.get("coins", 0)) < int(item.get("price", 0)))
+		action.pressed.connect(func(id: String = str(item_id)):
+			if owned.has(id):
+				GameManager.equip_cosmetic(shop_category, id)
+			else:
+				if not GameManager.buy_cosmetic(shop_category, id):
+					_show_message("Недостаточно монет для покупки.")
+			_refresh_shop())
+		row.add_child(action)
