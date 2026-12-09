@@ -27,5 +27,8 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 ## Not finished yet
 This is the first gameplay and 3D-scene prototype, not a finished 3D game or APK. The current Dealer, hands and table are procedural placeholder geometry rather than final authored models. The port still needs a Godot runtime test, balancing against every v21 edge case, cosmetic shop/skin progression, full item interaction polish, final authored art/audio, and Android export verification. The Android project is not an APK yet. The source currently contains no borrowed Buckshot Roulette assets.
 
-## Validation status\nThe repository source has not yet been run in the Godot editor or on an Android device. Do not treat the current source as a tested release. Before APK delivery, open with Godot 4.3+, resolve any parser/runtime issues, install Android export templates and SDK/JDK, export a debug APK, and test it on a physical device.\n\n## Important
+## Validation status
+The repository source has not yet been run in the Godot editor or on an Android device. Do not treat the current source as a tested release. Before APK delivery, open with Godot 4.3+, resolve any parser/runtime issues, install Android export templates and SDK/JDK, export a debug APK, and test it on a physical device.
+
+## Important
 The game uses fictional, non-real-world mechanics. No real-money wagering or cashout is implemented.
