@@ -388,13 +388,15 @@ func _check_end() -> void:
 func _award_round(completed_round: int) -> void:
 	var streak := int(progress.get("streak", 0))
 	var reward := int(floor(ROUND_REWARD * completed_round * (1.0 + STREAK_BONUS * streak)))
+	# v21 credits the round reward immediately and also banks it in PRO mode,
+	# so a full PRO victory adds the banked amount once more.
+	progress["coins"] = int(progress.get("coins", 0)) + reward
 	if pro_mode:
 		pro_coins += reward
-		_log("PRO: %d монет отложено до победы в матче." % reward)
+		_log("Раунд: +%d монет. PRO-бонус за полную победу: ещё %d." % [reward, reward])
 	else:
-		progress["coins"] = int(progress.get("coins", 0)) + reward
 		_log("Награда за раунд: %d монет." % reward)
-		_save()
+	_save()
 
 func buy_cosmetic(category: String, item_id: String) -> bool:
 	var item: Dictionary = CosmeticDB.get_item(category, item_id)
