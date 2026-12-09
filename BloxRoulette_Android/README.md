@@ -20,7 +20,7 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 - The nine v21 item types: magnifying glass, screwdriver, handsaw, handcuffs, cigarettes, inverter, burner phone, expired medicine and adrenaline. Burner Phone knowledge is remembered as shells advance.
 - Dealer decision logic plus optional PRO Dealer mode: one extra Dealer item, more aggressive item use, strategic shell inversion, and doubled match payout including banked round rewards.
 - Last Chance restart state after defeat; the original Roblox-only character-death side effect is intentionally not carried into the standalone game.
-- Local progress save file using Godot's `user://` storage, including coins, wins, games, current streak and best streak.
+- Local progress save file using Godot's `user://` storage, including coins, wins, games, current streak and best streak, with a backup save for recovery.
 - Touch-friendly landscape HUD with scrollable inventory, round/health/shell status, local coin/win counters and large action buttons.
 - First-person player forearms with short action animations; generated sound effects are cached after first use to reduce repeat allocations.
 
