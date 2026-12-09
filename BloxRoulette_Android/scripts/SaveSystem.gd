@@ -2,16 +2,23 @@ extends RefCounted
 class_name SaveSystem
 
 const SAVE_PATH := "user://blox_roulette_save.cfg"
+const BACKUP_PATH := "user://blox_roulette_save_backup.cfg"
 
 static func save_progress(data: Dictionary) -> void:
 	var cfg := ConfigFile.new()
 	for key in data.keys():
 		cfg.set_value("progress", str(key), data[key])
-	cfg.save(SAVE_PATH)
+	var result := cfg.save(SAVE_PATH)
+	if result == OK:
+		# Keep a second copy so a damaged primary save can be recovered.
+		cfg.save(BACKUP_PATH)
 
 static func load_progress() -> Dictionary:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK:
+	var result := cfg.load(SAVE_PATH)
+	if result != OK:
+		result = cfg.load(BACKUP_PATH)
+	if result != OK:
 		return {"coins": 0, "wins": 0, "games": 0, "streak": 0, "best": 0}
 	return {
 		"coins": int(cfg.get_value("progress", "coins", 0)),
