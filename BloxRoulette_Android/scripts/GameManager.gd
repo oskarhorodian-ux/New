@@ -154,7 +154,7 @@ func _apply_item(owner: String, item_id: String) -> void:
 				known_current_shell = revealed
 			else:
 				dealer_known_current_shell = revealed
-			_log("%s использует Лупу: текущий патрон — %s." % [_owner_name(owner), _shell_name(revealed))
+			_log("%s использует Лупу: текущий патрон — %s." % [_owner_name(owner), _shell_name(revealed)])
 		"screwdriver":
 			var removed := _consume_shell()
 			_log("%s извлекает патрон: %s. Ход сохраняется." % [_owner_name(owner), _shell_name(removed)])
