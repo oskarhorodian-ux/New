@@ -12,6 +12,7 @@ var shell_visuals: Array[MeshInstance3D] = []
 var player_turn_light: OmniLight3D
 var dealer_turn_light: OmniLight3D
 var state_tween: Tween
+var sfx_players: Array[AudioStreamPlayer3D] = []
 
 func _ready() -> void:
 	_build_world()
@@ -21,6 +22,7 @@ func _ready() -> void:
 	_build_item_showcase()
 	_build_lighting()
 	_build_state_indicators()
+	_build_audio()
 	_start_dealer_idle()
 
 func _mat(color: Color, roughness: float = 0.82, metallic: float = 0.0) -> StandardMaterial3D:
@@ -153,6 +155,7 @@ func _start_dealer_idle() -> void:
 	idle_tween.tween_property(dealer_head, "rotation:y", 0.0, 1.4)
 
 func play_dealer_turn() -> void:
+	_play_sfx("turn")
 	if dealer_head == null:
 		return
 	var t := create_tween()
@@ -162,6 +165,7 @@ func play_dealer_turn() -> void:
 	t.parallel().tween_property(dealer_head, "rotation:x", 0.0, 0.25)
 
 func play_shot_effect() -> void:
+	_play_sfx("shot")
 	if camera == null:
 		return
 	var flash := OmniLight3D.new()
@@ -180,6 +184,7 @@ func play_shot_effect() -> void:
 	shake.tween_property(camera, "position", original, 0.06)
 
 func play_item_effect() -> void:
+	_play_sfx("item")
 	var glow := OmniLight3D.new()
 	glow.light_color = Color("#c59b67")
 	glow.light_energy = 1.6
@@ -226,6 +231,7 @@ func _build_lighting() -> void:
 
 
 func play_dealer_shot_effect() -> void:
+	_play_sfx("shot")
 	if dealer_right_arm == null:
 		return
 	var arm_tween := create_tween()
@@ -247,6 +253,7 @@ func play_dealer_shot_effect() -> void:
 	shake.tween_property(camera, "position", original, 0.075)
 
 func play_dealer_hit() -> void:
+	_play_sfx("hit")
 	if dealer_root == null:
 		return
 	var original_x := dealer_root.position.x
@@ -341,3 +348,65 @@ func set_game_state(turn: String, shell_count: int, active: bool) -> void:
 		var target_y := 0.0 if turn == "player" else deg_to_rad(-3.0)
 		var posture := create_tween()
 		posture.tween_property(dealer_root, "rotation:y", target_y, 0.25)
+
+
+func _build_audio() -> void:
+	# Original synthesized one-shot sounds: no external copyrighted audio.
+	for i in range(4):
+		var player := AudioStreamPlayer3D.new()
+		player.name = "SFXPlayer%d" % i
+		player.position = Vector3(0, 1.25, -0.5)
+		player.volume_db = -8.0
+		player.max_distance = 18.0
+		add_child(player)
+		sfx_players.append(player)
+
+func _make_sfx(kind: String) -> AudioStreamWAV:
+	var rate := 22050
+	var duration := 0.18
+	if kind == "shot":
+		duration = 0.24
+	elif kind == "item":
+		duration = 0.32
+	elif kind == "turn":
+		duration = 0.20
+	elif kind == "hit":
+		duration = 0.16
+	var count := int(rate * duration)
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var envelope := pow(maxf(0.0, 1.0 - float(i) / float(count)), 2.0)
+		var sample := 0.0
+		match kind:
+			"shot":
+				var noise := sin(t * 17321.0) * 0.42 + sin(t * 9311.0) * 0.25
+				sample = (noise + sin(TAU * (105.0 - 65.0 * t) * t) * 0.33) * envelope
+			"item":
+				sample = (sin(TAU * 660.0 * t) + 0.55 * sin(TAU * 990.0 * t)) * 0.22 * envelope
+			"turn":
+				sample = sin(TAU * (390.0 + 150.0 * t) * t) * 0.22 * envelope
+			"hit":
+				sample = (sin(TAU * 82.0 * t) * 0.65 + sin(TAU * 47.0 * t) * 0.25) * envelope
+		var value := int(clampf(sample, -1.0, 1.0) * 26000.0)
+		bytes.encode_s16(i * 2, value)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.stereo = false
+	stream.data = bytes
+	return stream
+
+func _play_sfx(kind: String) -> void:
+	if sfx_players.is_empty():
+		return
+	var player: AudioStreamPlayer3D = null
+	for candidate in sfx_players:
+		if not candidate.playing:
+			player = candidate
+			break
+	if player == null:
+		player = sfx_players[0]
+	player.stream = _make_sfx(kind)
+	player.play()
