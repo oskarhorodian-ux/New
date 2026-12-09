@@ -19,6 +19,8 @@ var sfx_cache: Dictionary = {}
 var player_hands: Node3D
 var gun_root: Node3D
 var dealer_accessory_root: Node3D
+var current_gun_skin := ""
+var current_dealer_accessory := "__none__"
 
 func _ready() -> void:
 	_build_world()
@@ -458,19 +460,26 @@ func _build_player_gun() -> void:
 	camera.add_child(gun_root)
 	var main_mat := _mat(Color("#51483e"), 0.42, 0.25)
 	var accent_mat := _mat(Color("#8c6840"), 0.3, 0.55)
-	_box(gun_root, Vector3(0.16, 0.15, 0.54), Vector3(0, 0, 0), main_mat)
-	_box(gun_root, Vector3(0.13, 0.12, 0.3), Vector3(0, -0.015, 0.36), accent_mat)
-	_box(gun_root, Vector3(0.13, 0.22, 0.18), Vector3(0, -0.16, -0.22), main_mat)
+	var receiver := _box(gun_root, Vector3(0.16, 0.15, 0.54), Vector3(0, 0, 0), main_mat)
+	receiver.name = "GunBody"
+	var pump := _box(gun_root, Vector3(0.13, 0.12, 0.3), Vector3(0, -0.015, 0.36), accent_mat)
+	pump.name = "GunPump"
+	var grip := _box(gun_root, Vector3(0.13, 0.22, 0.18), Vector3(0, -0.16, -0.22), main_mat)
+	grip.name = "GunGrip"
 	var barrel := _cylinder(gun_root, 0.045, 0.72, Vector3(0, 0.025, 0.72), accent_mat)
+	barrel.name = "Barrel"
 	barrel.rotation.x = deg_to_rad(90.0)
 	var muzzle := _cylinder(gun_root, 0.052, 0.045, Vector3(0, 0.025, 1.08), main_mat)
+	muzzle.name = "Muzzle"
 	muzzle.rotation.x = deg_to_rad(90.0)
-	_box(gun_root, Vector3(0.07, 0.08, 0.2), Vector3(0, -0.12, -0.42), accent_mat)
+	var stock := _box(gun_root, Vector3(0.07, 0.08, 0.2), Vector3(0, -0.12, -0.42), accent_mat)
+	stock.name = "GunStock"
 	set_gun_skin("classic")
 
 func set_gun_skin(skin_id: String) -> void:
-	if gun_root == null:
+	if gun_root == null or current_gun_skin == skin_id:
 		return
+	current_gun_skin = skin_id
 	var data: Dictionary = CosmeticDB.GUN_SKINS.get(skin_id, CosmeticDB.GUN_SKINS["classic"])
 	var body := Color(str(data.get("color", "#51483e")))
 	var accent := Color(str(data.get("accent", "#8c6840")))
@@ -480,8 +489,9 @@ func set_gun_skin(skin_id: String) -> void:
 			child.material_override = material
 
 func set_dealer_accessory(accessory_id: String) -> void:
-	if dealer_root == null:
+	if dealer_root == null or current_dealer_accessory == accessory_id:
 		return
+	current_dealer_accessory = accessory_id
 	if dealer_accessory_root:
 		dealer_accessory_root.queue_free()
 	dealer_accessory_root = Node3D.new()
