@@ -10,7 +10,8 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 
 ## Current prototype
 - Original procedural 3D table scene with first-person camera, stylized seated Dealer, warm overhead spotlight, shell tray and item cards. It is rendered behind the gameplay HUD.
-- Dealer idle head movement and turn gesture; separate Dealer shot gesture with flash and camera feedback; Dealer hit reaction; player shot recoil/light flash; warm glow on item use. Combat feedback is connected to gameplay log events and touch HUD.
+- Dealer idle head movement and turn gesture; separate Dealer shot gesture with flash and camera feedback; Dealer hit reaction; player shot recoil/light flash; warm glow on item use.
+- 3D shell tray updates its visible shell count from game state; a subtle light marks whose turn it is, and the Dealer posture shifts between turns. These indicators are connected to the gameplay state.
 - Player vs Dealer, three rounds.
 - Randomized health and live/blank shell loading.
 - Turn handling, including the blank-shell extra turn when shooting yourself.
@@ -20,7 +21,7 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 - Touch-friendly 2D test interface.
 
 ## Not finished yet
-This is the first gameplay and 3D-scene prototype, not a finished 3D game or APK. The current Dealer and table are procedural placeholder geometry; detailed models, animation and interaction polish are still pending. The next stages are to test/fix the rules against v21, build the first-person 3D table and Dealer, add original art/audio, improve mobile UI, then export and test an Android APK. The source currently contains no borrowed Buckshot Roulette assets.
+This is the first gameplay and 3D-scene prototype, not a finished 3D game or APK. The current Dealer and table are procedural placeholder geometry; detailed models, full-body animation, sound and interaction polish are still pending. The next stages are to test/fix the rules against v21, build the first-person 3D table and Dealer, add original art/audio, improve mobile UI, then export and test an Android APK. The source currently contains no borrowed Buckshot Roulette assets.
 
 ## Important
 The game uses fictional, non-real-world mechanics. No real-money wagering or cashout is implemented.
