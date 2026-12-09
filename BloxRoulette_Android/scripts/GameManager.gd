@@ -49,6 +49,7 @@ func _ready() -> void:
 		progress["owned_guns"].append("classic")
 	progress["equipped_gun"] = str(progress.get("equipped_gun", "classic"))
 	progress["equipped_accessory"] = str(progress.get("equipped_accessory", ""))
+	progress["sfx_enabled"] = bool(progress.get("sfx_enabled", true))
 
 func start_new_game() -> void:
 	round_number = 1
