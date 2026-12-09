@@ -415,6 +415,11 @@ func buy_cosmetic(category: String, item_id: String) -> bool:
 	return equip_cosmetic(category, item_id)
 
 func equip_cosmetic(category: String, item_id: String) -> bool:
+	if category == "dealer" and item_id == "":
+		progress["equipped_accessory"] = ""
+		_save()
+		state_changed.emit()
+		return true
 	var item: Dictionary = CosmeticDB.get_item(category, item_id)
 	if item.is_empty():
 		return false
