@@ -354,6 +354,7 @@ func _check_end() -> void:
 		game_active = false
 		player_won = false
 		last_chance_available = true
+		pro_coins = 0
 		progress["streak"] = 0
 		_log("Матч окончен. Попробуй ещё раз.")
 		game_finished.emit(false)
