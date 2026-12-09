@@ -2,6 +2,12 @@ extends Node3D
 
 # Procedural original 3D environment. No Buckshot Roulette models or textures.
 var camera: Camera3D
+var dealer_head: Node3D
+var dealer_left_arm: Node3D
+var dealer_right_arm: Node3D
+var effect_light: OmniLight3D
+var dealer_root: Node3D
+var idle_tween: Tween
 
 func _ready() -> void:
 	_build_world()
@@ -9,6 +15,7 @@ func _ready() -> void:
 	_build_dealer()
 	_build_props()
 	_build_lighting()
+	_start_dealer_idle()
 
 func _mat(color: Color, roughness: float = 0.82, metallic: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -90,23 +97,81 @@ func _build_table() -> void:
 
 func _build_dealer() -> void:
 	var coat := _mat(Color("#171719"), 0.92)
-	var shirt := _mat(Color("#4b3530"), 0.9)
 	var skin := _mat(Color("#9a7864"), 0.95)
 	var mask := _mat(Color("#090909"), 0.6)
-	var dealer := Node3D.new()
-	dealer.position = Vector3(0, 0, -2.35)
-	add_child(dealer)
-	# Seated stylized silhouette: deliberately original and non-photorealistic.
-	_box(dealer, Vector3(1.0, 0.92, 0.48), Vector3(0, 1.45, 0), coat)
-	_sphere(dealer, 0.34, Vector3(0, 2.16, -0.02), skin)
-	_box(dealer, Vector3(0.48, 0.2, 0.12), Vector3(0, 2.13, 0.28), mask)
-	_box(dealer, Vector3(0.22, 0.65, 0.24), Vector3(-0.63, 1.48, 0.18), coat).rotation.z = -0.2
-	_box(dealer, Vector3(0.22, 0.65, 0.24), Vector3(0.63, 1.48, 0.18), coat).rotation.z = 0.2
-	_sphere(dealer, 0.13, Vector3(-0.62, 1.13, 0.02), skin)
-	_sphere(dealer, 0.13, Vector3(0.62, 1.13, 0.02), skin)
-	# Dark eye sockets create a mysterious dealer without detailed facial likeness.
-	_sphere(dealer, 0.045, Vector3(-0.13, 2.19, 0.29), mask)
-	_sphere(dealer, 0.045, Vector3(0.13, 2.19, 0.29), mask)
+	dealer_root = Node3D.new()
+	dealer_root.name = "Dealer"
+	dealer_root.position = Vector3(0, 0, -2.35)
+	add_child(dealer_root)
+
+	_box(dealer_root, Vector3(1.0, 0.92, 0.48), Vector3(0, 1.45, 0), coat)
+
+	dealer_head = Node3D.new()
+	dealer_head.name = "HeadPivot"
+	dealer_head.position = Vector3(0, 2.16, -0.02)
+	dealer_root.add_child(dealer_head)
+	_sphere(dealer_head, 0.34, Vector3.ZERO, skin)
+	_box(dealer_head, Vector3(0.48, 0.2, 0.12), Vector3(0, -0.03, 0.30), mask)
+	_sphere(dealer_head, 0.045, Vector3(-0.13, 0.03, 0.31), mask)
+	_sphere(dealer_head, 0.045, Vector3(0.13, 0.03, 0.31), mask)
+
+	dealer_left_arm = Node3D.new()
+	dealer_left_arm.position = Vector3(-0.57, 1.76, 0.10)
+	dealer_root.add_child(dealer_left_arm)
+	_box(dealer_left_arm, Vector3(0.22, 0.65, 0.24), Vector3(-0.06, -0.30, 0.08), coat)
+	_sphere(dealer_left_arm, 0.13, Vector3(-0.06, -0.65, -0.08), skin)
+
+	dealer_right_arm = Node3D.new()
+	dealer_right_arm.position = Vector3(0.57, 1.76, 0.10)
+	dealer_root.add_child(dealer_right_arm)
+	_box(dealer_right_arm, Vector3(0.22, 0.65, 0.24), Vector3(0.06, -0.30, 0.08), coat)
+	_sphere(dealer_right_arm, 0.13, Vector3(0.06, -0.65, -0.08), skin)
+
+func _start_dealer_idle() -> void:
+	if dealer_head == null:
+		return
+	idle_tween = create_tween().set_loops()
+	idle_tween.tween_property(dealer_head, "rotation:y", deg_to_rad(5.0), 1.8)
+	idle_tween.tween_property(dealer_head, "rotation:y", deg_to_rad(-5.0), 2.1)
+	idle_tween.tween_property(dealer_head, "rotation:y", 0.0, 1.4)
+
+func play_dealer_turn() -> void:
+	if dealer_head == null:
+		return
+	var t := create_tween()
+	t.tween_property(dealer_head, "rotation:x", deg_to_rad(-10.0), 0.18)
+	t.parallel().tween_property(dealer_right_arm, "rotation:x", deg_to_rad(-38.0), 0.2)
+	t.tween_property(dealer_right_arm, "rotation:x", 0.0, 0.28)
+	t.parallel().tween_property(dealer_head, "rotation:x", 0.0, 0.25)
+
+func play_shot_effect() -> void:
+	if camera == null:
+		return
+	var flash := OmniLight3D.new()
+	flash.light_color = Color("#ffbd78")
+	flash.light_energy = 2.8
+	flash.omni_range = 3.2
+	flash.position = Vector3(0, 1.32, -0.55)
+	add_child(flash)
+	var t := create_tween()
+	t.tween_property(flash, "light_energy", 0.0, 0.22)
+	t.tween_callback(flash.queue_free)
+	var original := camera.position
+	var shake := create_tween()
+	shake.tween_property(camera, "position", original + Vector3(0.018, 0.012, 0.0), 0.035)
+	shake.tween_property(camera, "position", original + Vector3(-0.012, -0.008, 0.0), 0.045)
+	shake.tween_property(camera, "position", original, 0.06)
+
+func play_item_effect() -> void:
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("#c59b67")
+	glow.light_energy = 1.6
+	glow.omni_range = 2.4
+	glow.position = Vector3(0, 1.35, 0.05)
+	add_child(glow)
+	var t := create_tween()
+	t.tween_property(glow, "light_energy", 0.0, 0.38)
+	t.tween_callback(glow.queue_free)
 
 func _build_props() -> void:
 	var brass := _mat(Color("#b18a52"), 0.28, 0.62)
