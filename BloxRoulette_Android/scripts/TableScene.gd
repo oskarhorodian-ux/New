@@ -246,6 +246,26 @@ func _build_lighting() -> void:
 	add_child(fill)
 
 
+func play_dealer_item_effect() -> void:
+	_play_sfx("item")
+	if dealer_right_arm == null:
+		return
+	var reach := create_tween()
+	reach.tween_property(dealer_right_arm, "rotation:x", deg_to_rad(-48.0), 0.2)
+	reach.parallel().tween_property(dealer_right_arm, "rotation:z", deg_to_rad(-12.0), 0.2)
+	reach.tween_interval(0.12)
+	reach.tween_property(dealer_right_arm, "rotation:x", 0.0, 0.24)
+	reach.parallel().tween_property(dealer_right_arm, "rotation:z", 0.0, 0.24)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("#d9ad70")
+	glow.light_energy = 1.35
+	glow.omni_range = 1.8
+	glow.position = Vector3(0.48, 1.18, -1.42)
+	add_child(glow)
+	var light_tween := create_tween()
+	light_tween.tween_property(glow, "light_energy", 0.0, 0.5)
+	light_tween.tween_callback(glow.queue_free)
+
 func play_dealer_shot_effect() -> void:
 	_play_sfx("shot")
 	if dealer_right_arm == null:
