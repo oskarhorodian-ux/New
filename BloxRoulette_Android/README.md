@@ -19,10 +19,11 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 - The nine v21 item types: magnifying glass, screwdriver, handsaw, handcuffs, cigarettes, inverter, burner phone, expired medicine and adrenaline.
 - Basic Dealer decision logic.
 - Local progress save file using Godot's `user://` storage.
-- Touch-friendly 2D test interface.
+- Touch-friendly landscape HUD with scrollable inventory, round/health/shell status, local coin/win counters and large action buttons.
+- First-person player forearms with short action animations; generated sound effects are cached after first use to reduce repeat allocations.
 
 ## Not finished yet
-This is the first gameplay and 3D-scene prototype, not a finished 3D game or APK. The current Dealer and table are procedural placeholder geometry; detailed models, full-body animation, sound and interaction polish are still pending. The next stages are to test/fix the rules against v21, build the first-person 3D table and Dealer, add original art/audio, improve mobile UI, then export and test an Android APK. The source currently contains no borrowed Buckshot Roulette assets.
+This is the first gameplay and 3D-scene prototype, not a finished 3D game or APK. The current Dealer, hands and table are procedural placeholder geometry rather than final authored models. The port still needs a Godot runtime test, balancing against every v21 edge case, full item interaction polish, final art/audio, and Android export verification. Cosmetics/shop progression from the Roblox source are not yet ported. The Android project is not an APK yet. The source currently contains no borrowed Buckshot Roulette assets.
 
-## Important
+## Validation status\nThe repository source has not yet been run in the Godot editor or on an Android device. Do not treat the current source as a tested release. Before APK delivery, open with Godot 4.3+, resolve any parser/runtime issues, install Android export templates and SDK/JDK, export a debug APK, and test it on a physical device.\n\n## Important
 The game uses fictional, non-real-world mechanics. No real-money wagering or cashout is implemented.
