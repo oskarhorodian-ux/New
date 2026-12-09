@@ -306,6 +306,18 @@ func _refresh_shop() -> void:
 	var equipped_key := "equipped_gun" if shop_category == "gun" else "equipped_accessory"
 	var owned: Array = GameManager.progress.get(owned_key, [])
 	var equipped := str(GameManager.progress.get(equipped_key, ""))
+	if shop_category == "dealer":
+		var clear_row := HBoxContainer.new()
+		shop_items_box.add_child(clear_row)
+		var clear_label := Label.new()
+		clear_label.text = "БЕЗ АКСЕССУАРА"
+		clear_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		clear_row.add_child(clear_label)
+		var clear_button := _make_button("СНЯТЬ" if equipped != "" else "ВЫБРАНО")
+		clear_button.custom_minimum_size = Vector2(125, 40)
+		clear_button.disabled = equipped == ""
+		clear_button.pressed.connect(func(): GameManager.equip_cosmetic("dealer", ""))
+		clear_row.add_child(clear_button)
 	for item_id in catalogue.keys():
 		var item: Dictionary = catalogue[item_id]
 		var row := HBoxContainer.new()
