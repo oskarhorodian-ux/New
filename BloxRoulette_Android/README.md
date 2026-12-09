@@ -1,0 +1,24 @@
+# Blox Roulette — Android port (prototype)
+
+This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette_3D_v21.lua`. The original Roblox Lua file is not modified.
+
+## Open
+1. Install Godot 4.3 or newer.
+2. Download this folder from the repository.
+3. Open `project.godot` in Godot.
+4. Run the project (F6/F5).
+
+## Current prototype
+- Player vs Dealer, three rounds.
+- Randomized health and live/blank shell loading.
+- Turn handling, including the blank-shell extra turn when shooting yourself.
+- The nine v21 item types: magnifying glass, screwdriver, handsaw, handcuffs, cigarettes, inverter, burner phone, expired medicine and adrenaline.
+- Basic Dealer decision logic.
+- Local progress save file using Godot's `user://` storage.
+- Touch-friendly 2D test interface.
+
+## Not finished yet
+This is the first gameplay port, not a finished 3D game or APK. The next stages are to test/fix the rules against v21, build the first-person 3D table and Dealer, add original art/audio, improve mobile UI, then export and test an Android APK. The source currently contains no borrowed Buckshot Roulette assets.
+
+## Important
+The game uses fictional, non-real-world mechanics. No real-money wagering or cashout is implemented.
