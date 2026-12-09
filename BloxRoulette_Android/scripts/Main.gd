@@ -461,7 +461,6 @@ func _on_shop_item_pressed(item_id: String) -> void:
 	else:
 		if not GameManager.buy_cosmetic(shop_category, item_id):
 			_show_message("Недостаточно монет для покупки.")
-	_refresh_shop()
 
 func _toggle_sound() -> void:
 	GameManager.progress["sfx_enabled"] = not bool(GameManager.progress.get("sfx_enabled", true))
@@ -470,4 +469,3 @@ func _toggle_sound() -> void:
 
 func _on_clear_accessory_pressed() -> void:
 	GameManager.equip_cosmetic("dealer", "")
-	_refresh_shop()
