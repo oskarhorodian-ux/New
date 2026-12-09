@@ -20,6 +20,7 @@ var shop_category := "gun"
 var item_buttons: Array[Button] = []
 var table_scene: Node3D
 var last_seen_turn := ""
+var last_seen_round := 0
 
 func _ready() -> void:
 	_build_ui()
@@ -179,12 +180,13 @@ func _refresh() -> void:
 		return
 	status_label.text = "РАУНД %d / 3    •    %s" % [GameManager.round_number, "ТВОЙ ХОД" if GameManager.current_turn == "player" else "ХОД ДИЛЕРА"]
 	stats_label.text = "МОНЕТЫ: %d    •    ПОБЕДЫ: %d    •    СЕРИЯ: %d / %d%s" % [int(GameManager.progress.get("coins", 0)), int(GameManager.progress.get("wins", 0)), int(GameManager.progress.get("streak", 0)), int(GameManager.progress.get("best", 0)), ("    •    PRO БАНК: %d" % GameManager.pro_coins) if GameManager.pro_mode and GameManager.pro_coins > 0 else ""]
-	if last_seen_turn != GameManager.current_turn:
+	if last_seen_turn != GameManager.current_turn or last_seen_round != GameManager.round_number:
 		last_seen_turn = GameManager.current_turn
-		if table_scene:
+		last_seen_round = GameManager.round_number
+		if table_scene and GameManager.game_active:
 			if GameManager.current_turn == "dealer":
 				table_scene.play_dealer_turn()
-			elif GameManager.game_active:
+			else:
 				table_scene.play_player_turn()
 	hp_label.text = "ТЫ  %d/%d     |     ДИЛЕР  %d/%d" % [GameManager.player_hp, GameManager.player_max_hp, GameManager.dealer_hp, GameManager.dealer_max_hp]
 	var live_known := "?" if GameManager.known_current_shell == "" else ("боевой" if GameManager.known_current_shell == "live" else "холостой")
