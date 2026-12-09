@@ -10,7 +10,7 @@ This is a separate Godot 4 project based on the gameplay logic in `Blox_Roulette
 
 ## Current prototype
 - Original procedural 3D table scene with first-person camera, stylized seated Dealer, warm overhead spotlight, shell tray and item cards. It is rendered behind the gameplay HUD.
-- Dealer idle head movement and turn gesture; brief camera recoil/light flash on shot; warm glow on item use. Effects are connected to the touch HUD.
+- Dealer idle head movement and turn gesture; separate Dealer shot gesture with flash and camera feedback; Dealer hit reaction; player shot recoil/light flash; warm glow on item use. Combat feedback is connected to gameplay log events and touch HUD.
 - Player vs Dealer, three rounds.
 - Randomized health and live/blank shell loading.
 - Turn handling, including the blank-shell extra turn when shooting yourself.
