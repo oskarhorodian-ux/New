@@ -10,18 +10,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Small UCI process adapter for Stockfish.
- *
- * The engine executable must be supplied separately at:
- *   filesDir/engines/stockfish
- *
- * This class deliberately does not download executable code at runtime.
- * Bundle a reproducibly-built Android/arm64 binary with its GPL-3.0
- * corresponding source and license before enabling it in production.
+ * UCI process adapter. The Android Stockfish executable must be installed at
+ * filesDir/engines/stockfish. The executable and its matching GPL-3.0 source
+ * must be packaged together before this engine is enabled for users.
  */
-class StockfishEngine(
-    private val engineFile: File
-) {
+class StockfishEngine(private val engineFile: File) {
     data class Info(
         val depth: Int?,
         val centipawns: Int?,
@@ -33,8 +26,10 @@ class StockfishEngine(
     private var writer: BufferedWriter? = null
     private var readerThread: Thread? = null
     private val running = AtomicBoolean(false)
-    private val uciReady = CountDownLatch(1)
-    private val ready = CountDownLatch(1)
+    @Volatile private var uciReady = CountDownLatch(1)
+    @Volatile private var ready = CountDownLatch(1)
+    @Volatile private var infoCallback: ((Info) -> Unit)? = null
+    @Volatile private var bestMoveCallback: ((String) -> Unit)? = null
 
     @Synchronized
     fun start(): Boolean {
@@ -42,6 +37,7 @@ class StockfishEngine(
         if (!engineFile.isFile || !engineFile.canExecute()) return false
 
         return try {
+            uciReady = CountDownLatch(1)
             process = ProcessBuilder(engineFile.absolutePath)
                 .directory(engineFile.parentFile)
                 .redirectErrorStream(true)
@@ -57,12 +53,17 @@ class StockfishEngine(
                             when {
                                 line == "uciok" -> uciReady.countDown()
                                 line == "readyok" -> ready.countDown()
-                                else -> Unit
+                                line.startsWith("info ") ->
+                                    parseInfo(line)?.let { infoCallback?.invoke(it) }
+                                line.startsWith("bestmove ") ->
+                                    line.split(Regex("\\s+")).getOrNull(1)
+                                        ?.takeIf { it != "(none)" }
+                                        ?.let { bestMoveCallback?.invoke(it) }
                             }
                         }
                     }
                 } catch (_: Exception) {
-                    // Process shutdown or stream closure.
+                    // Expected when the process is stopped.
                 } finally {
                     running.set(false)
                     uciReady.countDown()
@@ -81,7 +82,6 @@ class StockfishEngine(
         }
     }
 
-    @Synchronized
     fun isRunning(): Boolean = running.get()
 
     @Synchronized
@@ -92,18 +92,15 @@ class StockfishEngine(
         onBestMove: (String) -> Unit
     ): Boolean {
         if (!running.get() || !isValidFenShape(fen)) return false
-        val safeDepth = depth.coerceIn(1, 30)
         return try {
+            infoCallback = onInfo
+            bestMoveCallback = onBestMove
             send("stop")
+            ready = CountDownLatch(1)
             send("isready")
             if (!ready.await(3, TimeUnit.SECONDS)) return false
-            // Re-create the latch for the next readiness handshake.
-            resetReadyLatch()
-            send("position fen $fen")
-            send("go depth $safeDepth")
-            // UCI output is consumed by the reader loop below in a later
-            // callback-enabled reader implementation; this method only
-            // starts a search and reports whether commands were accepted.
+            send("position fen ${fen.trim()}")
+            send("go depth ${depth.coerceIn(1, 30)}")
             true
         } catch (_: Exception) {
             false
@@ -118,12 +115,14 @@ class StockfishEngine(
     @Synchronized
     fun stop() {
         running.set(false)
-        runCatching { writer?.write("quit\n"); writer?.flush() }
+        runCatching { writer?.write("quit\\n"); writer?.flush() }
         runCatching { process?.destroy() }
         runCatching { process?.destroyForcibly() }
         writer = null
         process = null
         readerThread = null
+        infoCallback = null
+        bestMoveCallback = null
     }
 
     private fun send(command: String) {
@@ -136,9 +135,20 @@ class StockfishEngine(
     private fun isValidFenShape(fen: String): Boolean =
         fen.trim().split(Regex("\\s+")).size == 6
 
-    // A fresh latch is needed for each isready/readyok exchange.
-    private fun resetReadyLatch() {
-        // The current latch is intentionally one-shot. The initial startup
-        // handshake is sufficient for this first adapter revision.
+    private fun parseInfo(line: String): Info? {
+        val tokens = line.trim().split(Regex("\\s+"))
+        fun valueAfter(key: String): String? =
+            tokens.indexOf(key).takeIf { it >= 0 && it + 1 < tokens.size }
+                ?.let { tokens[it + 1] }
+
+        val depth = valueAfter("depth")?.toIntOrNull()
+        val cpIndex = tokens.indexOf("cp")
+        val mateIndex = tokens.indexOf("mate")
+        val cp = if (cpIndex >= 0) tokens.getOrNull(cpIndex + 1)?.toIntOrNull() else null
+        val mate = if (mateIndex >= 0) tokens.getOrNull(mateIndex + 1)?.toIntOrNull() else null
+        val pvIndex = tokens.indexOf("pv")
+        val pv = if (pvIndex >= 0) tokens.drop(pvIndex + 1) else emptyList()
+        if (depth == null && cp == null && mate == null && pv.isEmpty()) return null
+        return Info(depth, cp, mate, pv)
     }
 }
