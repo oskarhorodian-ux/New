@@ -168,7 +168,7 @@ func _refresh() -> void:
 	if not is_inside_tree():
 		return
 	status_label.text = "РАУНД %d / 3    •    %s" % [GameManager.round_number, "ТВОЙ ХОД" if GameManager.current_turn == "player" else "ХОД ДИЛЕРА"]
-	stats_label.text = "МОНЕТЫ: %d    •    ПОБЕДЫ: %d    •    СЕРИЯ: %d / %d" % [int(GameManager.progress.get("coins", 0)), int(GameManager.progress.get("wins", 0)), int(GameManager.progress.get("streak", 0)), int(GameManager.progress.get("best", 0))]
+	stats_label.text = "МОНЕТЫ: %d    •    ПОБЕДЫ: %d    •    СЕРИЯ: %d / %d%s" % [int(GameManager.progress.get("coins", 0)), int(GameManager.progress.get("wins", 0)), int(GameManager.progress.get("streak", 0)), int(GameManager.progress.get("best", 0)), ("    •    PRO БАНК: %d" % GameManager.pro_coins) if GameManager.pro_mode and GameManager.pro_coins > 0 else ""]
 	if last_seen_turn != GameManager.current_turn:
 		last_seen_turn = GameManager.current_turn
 		if table_scene:
