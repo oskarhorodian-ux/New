@@ -1,0 +1,108 @@
+package com.chesshelper
+
+import android.app.Service
+import android.content.Intent
+import android.graphics.PixelFormat
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.IBinder
+import android.view.*
+import android.widget.*
+
+class OverlayService : Service() {
+    companion object { @Volatile var running = false }
+    private lateinit var wm: WindowManager
+    private var bubble: View? = null
+    private var panel: View? = null
+    private var hints = false
+    private var autoMoves = false
+
+    override fun onCreate() {
+        super.onCreate()
+        running = true
+        wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        showBubble()
+    }
+
+    private fun params(w: Int, h: Int) = WindowManager.LayoutParams(
+        w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        PixelFormat.TRANSLUCENT
+    )
+
+    private fun bg(color: Int, radius: Float = 24f) = GradientDrawable().apply {
+        setColor(color); cornerRadius = radius
+        setStroke(2, Color.rgb(153, 92, 255))
+    }
+
+    private fun showBubble() {
+        val b = TextView(this).apply {
+            text = "♞"; textSize = 26f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); background = bg(Color.rgb(48, 28, 76), 80f)
+            setOnClickListener { if (panel == null) showPanel() else closePanel() }
+        }
+        bubble = b
+        val p = params(58, 58).apply { gravity = Gravity.TOP or Gravity.START; x = 14; y = 110 }
+        wm.addView(b, p)
+        b.setOnTouchListener(object : View.OnTouchListener {
+            var sx=0f; var sy=0f; var ox=0; var oy=0; var moved=false
+            override fun onTouch(v: View, e: MotionEvent): Boolean {
+                val lp = v.layoutParams as WindowManager.LayoutParams
+                when(e.action) {
+                    MotionEvent.ACTION_DOWN -> { sx=e.rawX; sy=e.rawY; ox=lp.x; oy=lp.y; moved=false; return true }
+                    MotionEvent.ACTION_MOVE -> { val dx=(e.rawX-sx).toInt(); val dy=(e.rawY-sy).toInt(); if(kotlin.math.abs(dx)+kotlin.math.abs(dy)>8)moved=true; lp.x=ox+dx;lp.y=oy+dy;wm.updateViewLayout(v,lp);return true }
+                    MotionEvent.ACTION_UP -> { if(!moved) { if(panel==null)showPanel() else closePanel() }; return true }
+                }
+                return false
+            }
+        })
+    }
+
+    private fun textButton(label: String, action: () -> Unit): TextView = TextView(this).apply {
+        text=label; textSize=14f; gravity=Gravity.CENTER; setTextColor(Color.WHITE)
+        background=bg(Color.rgb(43,30,62),16f); setPadding(12,14,12,14)
+        setOnClickListener { action() }
+    }
+
+    private fun showPanel() {
+        val root = LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL; setPadding(12,12,12,12)
+            background=bg(Color.rgb(18,15,28),20f)
+        }
+        val top = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL }
+        top.addView(textButton("−") { closePanel() }, LinearLayout.LayoutParams(0,48,1f))
+        top.addView(textButton("Ⅱ") { closePanel() }, LinearLayout.LayoutParams(0,48,1f))
+        top.addView(textButton("×") { closePanel() }, LinearLayout.LayoutParams(0,48,1f))
+        root.addView(top)
+        root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") { hints=!hints; closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
+        root.addView(textButton(if(autoMoves)"Автоходы: ВКЛ" else "Автоходы") { autoMoves=!autoMoves; closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
+        root.addView(textButton("Установить размер доски") { showResizeGuide() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
+        panel=root
+        val p=params(270,-2).apply { gravity=Gravity.TOP or Gravity.START; x=12; y=176 }
+        wm.addView(root,p)
+    }
+
+    private fun showResizeGuide() {
+        val guide = TextView(this).apply {
+            text="ПЕРЕТАЩИ УГОЛ\nдля настройки области доски"
+            gravity=Gravity.CENTER; textSize=13f; setTextColor(Color.WHITE)
+            background=GradientDrawable().apply { setColor(0x443D2366); setStroke(3,0xFFB58AFF.toInt()) }
+        }
+        val p=params(260,260).apply { gravity=Gravity.TOP or Gravity.START; x=30; y=230 }
+        wm.addView(guide,p)
+        guide.setOnTouchListener(object: View.OnTouchListener {
+            var sx=0f;var sy=0f;var w=260;var h=260
+            override fun onTouch(v:View,e:MotionEvent):Boolean {
+                when(e.action) {
+                    MotionEvent.ACTION_DOWN->{sx=e.rawX;sy=e.rawY;return true}
+                    MotionEvent.ACTION_MOVE->{val d=((e.rawX-sx)+(e.rawY-sy)).toInt();w=(260+d).coerceIn(140,650);h=w;(v.layoutParams as WindowManager.LayoutParams).also{it.width=w;it.height=h;wm.updateViewLayout(v,it)};return true}
+                    MotionEvent.ACTION_UP->{wm.removeView(guide);return true}
+                };return false
+            }
+        })
+    }
+
+    private fun closePanel() { panel?.let { wm.removeView(it) }; panel=null }
+    override fun onDestroy() { closePanel(); bubble?.let { wm.removeView(it) }; bubble=null; running=false; super.onDestroy() }
+    override fun onBind(intent: Intent?): IBinder? = null
+}
