@@ -222,6 +222,10 @@ func _show_message(message: String) -> void:
 	if table_scene:
 		if message.begins_with("Дилер стреляет"):
 			table_scene.play_dealer_shot_effect()
+		elif message.begins_with("Дилер получает"):
+			table_scene.play_dealer_shot_effect()
+		elif message.begins_with("Дилер") and (message.contains("использует") or message.contains("извлекает") or message.contains("готовит") or message.contains("применяет") or message.contains("восстанавливает") or message.contains("меняет") or message.contains("узнаёт") or message.contains("крадёт") or message.contains("таблетки")):
+			table_scene.play_dealer_item_effect()
 		if message.contains("Дилер теряет"):
 			table_scene.play_dealer_hit()
 	if message_label:
