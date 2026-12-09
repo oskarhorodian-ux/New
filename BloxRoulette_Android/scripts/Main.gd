@@ -197,6 +197,7 @@ func _refresh() -> void:
 		table_scene.set_cosmetics(str(GameManager.progress.get("equipped_gun", "classic")), str(GameManager.progress.get("equipped_accessory", "")))
 	pro_mode_button.text = "PRO DEALER: ВКЛ" if GameManager.pro_mode else "PRO DEALER: ВЫКЛ"
 	new_game_button.text = "ПОСЛЕДНИЙ ШАНС" if GameManager.last_chance_available else "НОВАЯ ИГРА"
+	new_game_button.disabled = GameManager.game_active
 	pro_mode_button.disabled = GameManager.game_active
 	var can_act := GameManager.game_active and GameManager.current_turn == "player"
 	shoot_dealer_button.disabled = not can_act
