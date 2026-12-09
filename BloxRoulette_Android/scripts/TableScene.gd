@@ -216,12 +216,8 @@ func _build_props() -> void:
 	var brass := _mat(Color("#b18a52"), 0.28, 0.62)
 	var dark_metal := _mat(Color("#343333"), 0.35, 0.72)
 	var paper := _mat(Color("#b6a48b"), 0.88)
-	# Shell tray and a few stylized shell tokens.
+	# Shell tray; the live shell meshes are built and updated separately.
 	_box(self, Vector3(1.15, 0.055, 0.42), Vector3(0, 1.045, -0.82), dark_metal)
-	for i in range(5):
-		var x := -0.42 + float(i) * 0.21
-		var shell := _cylinder(self, 0.055, 0.22, Vector3(x, 1.18, -0.82), brass if i % 2 == 0 else paper)
-		shell.rotation.x = deg_to_rad(90)
 	# Small item cards at the player's side of the table.
 	for i in range(3):
 		var card := _box(self, Vector3(0.34, 0.035, 0.48), Vector3(-1.05 + float(i) * 0.55, 1.055, 0.12), paper)
