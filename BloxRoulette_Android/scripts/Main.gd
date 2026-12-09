@@ -1,0 +1,155 @@
+extends Control
+
+var title_label: Label
+var status_label: Label
+var hp_label: Label
+var shells_label: Label
+var message_label: RichTextLabel
+var player_items_box: HBoxContainer
+var shoot_self_button: Button
+var shoot_dealer_button: Button
+var item_buttons: Array[Button] = []
+
+func _ready() -> void:
+	_build_ui()
+	GameManager.state_changed.connect(_refresh)
+	GameManager.log_message.connect(_show_message)
+	GameManager.game_finished.connect(_on_game_finished)
+	_refresh()
+
+func _build_ui() -> void:
+	var bg := ColorRect.new()
+	bg.color = Color("#171414")
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	var root := VBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 14)
+	root.add_theme_constant_override("margin_left", 28)
+	root.add_theme_constant_override("margin_right", 28)
+	root.add_theme_constant_override("margin_top", 22)
+	root.add_theme_constant_override("margin_bottom", 22)
+	add_child(root)
+
+	title_label = Label.new()
+	title_label.text = "B L O X   R O U L E T T E"
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.add_theme_font_size_override("font_size", 30)
+	title_label.add_theme_color_override("font_color", Color("#d6c6b0"))
+	root.add_child(title_label)
+
+	status_label = Label.new()
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.add_theme_font_size_override("font_size", 20)
+	root.add_child(status_label)
+
+	hp_label = Label.new()
+	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_label.add_theme_font_size_override("font_size", 24)
+	hp_label.add_theme_color_override("font_color", Color("#d66b61"))
+	root.add_child(hp_label)
+
+	shells_label = Label.new()
+	shells_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shells_label.add_theme_color_override("font_color", Color("#c7b9a8"))
+	root.add_child(shells_label)
+
+	var divider := HSeparator.new()
+	root.add_child(divider)
+
+	var dealer_label := Label.new()
+	dealer_label.text = "ДИЛЕР  •  напротив тебя"
+	dealer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dealer_label.add_theme_font_size_override("font_size", 18)
+	root.add_child(dealer_label)
+
+	var action_row := HBoxContainer.new()
+	action_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	action_row.add_theme_constant_override("separation", 12)
+	root.add_child(action_row)
+
+	shoot_dealer_button = _make_button("Стрелять в Дилера")
+	shoot_dealer_button.pressed.connect(func(): GameManager.player_shoot("dealer"))
+	action_row.add_child(shoot_dealer_button)
+
+	shoot_self_button = _make_button("Стрелять в себя")
+	shoot_self_button.pressed.connect(func(): GameManager.player_shoot("player"))
+	action_row.add_child(shoot_self_button)
+
+	var items_title := Label.new()
+	items_title.text = "ТВОИ ПРЕДМЕТЫ"
+	items_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	items_title.add_theme_color_override("font_color", Color("#c6a77d"))
+	root.add_child(items_title)
+
+	player_items_box = HBoxContainer.new()
+	player_items_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	player_items_box.add_theme_constant_override("separation", 8)
+	root.add_child(player_items_box)
+
+	message_label = RichTextLabel.new()
+	message_label.bbcode_enabled = true
+	message_label.fit_content = true
+	message_label.scroll_active = true
+	message_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	message_label.add_theme_color_override("default_color", Color("#ddd0c0"))
+	root.add_child(message_label)
+
+	var bottom := HBoxContainer.new()
+	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.add_child(bottom)
+	var new_game_button := _make_button("Новая игра")
+	new_game_button.pressed.connect(func(): GameManager.start_new_game())
+	bottom.add_child(new_game_button)
+
+func _make_button(text_value: String) -> Button:
+	var button := Button.new()
+	button.text = text_value
+	button.custom_minimum_size = Vector2(190, 54)
+	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_color_override("font_color", Color("#f0e5d7"))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#49342f")
+	normal.border_color = Color("#8c6955")
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(5)
+	button.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate()
+	hover.bg_color = Color("#60463d")
+	button.add_theme_stylebox_override("hover", hover)
+	return button
+
+func _refresh() -> void:
+	if not is_inside_tree():
+		return
+	status_label.text = "РАУНД %d / 3    •    %s" % [GameManager.round_number, "ТВОЙ ХОД" if GameManager.current_turn == "player" else "ХОД ДИЛЕРА"]
+	hp_label.text = "ТЫ  %d/%d     |     ДИЛЕР  %d/%d" % [GameManager.player_hp, GameManager.player_max_hp, GameManager.dealer_hp, GameManager.dealer_max_hp]
+	var live_known := "?" if GameManager.known_current_shell == "" else ("боевой" if GameManager.known_current_shell == "live" else "холостой")
+	shells_label.text = "Патронов в зарядке: %d    •    Текущий: %s" % [GameManager.shells.size(), live_known]
+	var can_act := GameManager.game_active and GameManager.current_turn == "player"
+	shoot_dealer_button.disabled = not can_act
+	shoot_self_button.disabled = not can_act
+	for child in player_items_box.get_children():
+		child.queue_free()
+	for item_id in GameManager.player_items:
+		var b := _make_button(ItemDatabase.get_name(item_id))
+		b.custom_minimum_size = Vector2(150, 48)
+		b.tooltip_text = str(ItemDatabase.ITEMS[item_id]["description"])
+		b.disabled = not can_act
+		b.pressed.connect(func(id: String = item_id): GameManager.player_use_item(id))
+		player_items_box.add_child(b)
+	if not GameManager.game_active:
+		shoot_dealer_button.disabled = true
+		shoot_self_button.disabled = true
+
+func _show_message(message: String) -> void:
+	if message_label:
+		message_label.append_text("• " + message + "\n")
+
+func _on_game_finished(won: bool) -> void:
+	_refresh()
+	if won:
+		message_label.append_text("[color=#d8b46f]ПОБЕДА![/color]\n")
+	else:
+		message_label.append_text("[color=#c96d63]ПОРАЖЕНИЕ[/color]\n")
