@@ -16,6 +16,7 @@ var dealer_turn_light: OmniLight3D
 var state_tween: Tween
 var sfx_players: Array[AudioStreamPlayer3D] = []
 var sfx_cache: Dictionary = {}
+var audio_enabled := true
 var player_hands: Node3D
 var gun_root: Node3D
 var dealer_accessory_root: Node3D
@@ -434,8 +435,14 @@ func _make_sfx(kind: String) -> AudioStreamWAV:
 	stream.data = bytes
 	return stream
 
+func set_audio_enabled(enabled: bool) -> void:
+	audio_enabled = enabled
+	for player in sfx_players:
+		if not enabled:
+			player.stop()
+
 func _play_sfx(kind: String) -> void:
-	if sfx_players.is_empty():
+	if not audio_enabled or sfx_players.is_empty():
 		return
 	var player: AudioStreamPlayer3D = null
 	for candidate in sfx_players:
