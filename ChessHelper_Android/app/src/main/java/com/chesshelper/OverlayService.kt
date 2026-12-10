@@ -60,6 +60,12 @@ class OverlayService : Service() {
                 engineMessage = message
                 engineStatus?.text = if (ready) "● $message" else "○ $message"
                 engineStatus?.setTextColor(if (ready) Color.rgb(125, 235, 170) else Color.LTGRAY)
+                // If the board was recognized before Stockfish finished loading,
+                // start its pending analysis now instead of leaving that FEN marked as done.
+                if (ready && hints && turnKnown && isOwnTurn && latestFen.isNotBlank() && latestBestMove == null) {
+                    lastAnalyzedFen = ""
+                    analyzeFen(latestFen)
+                }
             }
         }
     }
@@ -461,6 +467,14 @@ class OverlayService : Service() {
                     val line = info.principalVariation.take(16).joinToString(" ")
                     val heading = if (info.mateIn != null) "Линия форсированного мата (расчёт движка)" else "Лучшая найденная линия"
                     analysisStatus?.text = "Глубина ${info.depth ?: "—"} · $score\n$heading: $line"
+                    // Show the current principal-variation move immediately; do not
+                    // wait for the final bestmove response at depth 24.
+                    val pvMove = info.principalVariation.firstOrNull()
+                    if (pvMove != null && hints && isOwnTurn) {
+                        latestBestMove = pvMove
+                        hintOverlay?.setBestMove(pvMove)
+                        updateHintVisibility()
+                    }
                 }
             },
             onBestMove = { move ->
@@ -471,7 +485,13 @@ class OverlayService : Service() {
                     updateHintVisibility()
                 }
             },
-            onError = { message -> mainHandler.post { analysisStatus?.text = message } }
+            onError = { message -> mainHandler.post {
+                analysisStatus?.text = message
+                latestBestMove = null
+                hintOverlay?.setBestMove(null)
+                // Allow a later frame or the ready callback to retry this position.
+                lastAnalyzedFen = ""
+            } }
         )
     }
 
