@@ -198,12 +198,12 @@ class OverlayService : Service() {
 
     private fun showBubble() {
         val b = TextView(this).apply {
-            text = "♞"; textSize = 26f; gravity = Gravity.CENTER
+            text = "♞"; textSize = 36f; gravity = Gravity.CENTER
             setTextColor(Color.WHITE); background = bg(Color.rgb(48, 28, 76), 80f)
             setOnClickListener { if (panel == null) showPanel() else closePanel() }
         }
         bubble = b
-        val p = params(58, 58).apply { gravity = Gravity.TOP or Gravity.START; x = 14; y = 110 }
+        val p = params(76, 76).apply { gravity = Gravity.TOP or Gravity.START; x = 14; y = 110 }
         wm.addView(b, p)
         b.setOnTouchListener(object : View.OnTouchListener {
             var sx=0f; var sy=0f; var ox=0; var oy=0; var moved=false
@@ -483,67 +483,150 @@ class OverlayService : Service() {
         wm.defaultDisplay.getRealMetrics(metrics)
         val screenW = metrics.widthPixels
         val screenH = metrics.heightPixels
-        val initialSize = (screenW * 0.78f).toInt().coerceAtLeast(180)
-        val guide = TextView(this).apply {
-            text = "Перетащи рамку по доске.\nПотяни за нижний правый угол, чтобы изменить размер."
-            gravity = Gravity.CENTER
-            textSize = 11f
-            setTextColor(Color.WHITE)
-            setPadding(8, 8, 8, 8)
+        val density = metrics.density
+        val topBar = (38f * density).toInt()
+        val bottomBar = (48f * density).toInt()
+        val minBoard = (180f * density).toInt()
+        val maxBoard = minOf(screenW, screenH - topBar - bottomBar)
+
+        var boardW = ((BoardCalibration.right - BoardCalibration.left) * screenW).toInt()
+        var boardH = ((BoardCalibration.bottom - BoardCalibration.top) * screenH).toInt()
+        var size = ((boardW + boardH) / 2).coerceIn(minBoard, maxBoard)
+        var x = ((BoardCalibration.left + BoardCalibration.right) * 0.5f * screenW - size / 2f).toInt()
+            .coerceIn(0, screenW - size)
+        var y = ((BoardCalibration.top + BoardCalibration.bottom) * 0.5f * screenH - size / 2f).toInt()
+            .coerceIn(0, screenH - size - bottomBar)
+
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
+        val outline = View(this).apply {
             background = GradientDrawable().apply {
-                setColor(0x553D2366)
-                setStroke(2, 0xFFB58AFF.toInt())
+                setColor(0x223D2366)
+                setStroke((3f * density).toInt(), 0xFFE0B7FF.toInt())
             }
         }
-        val p = params(initialSize, initialSize).apply {
+        val instruction = TextView(this).apply {
+            text = "Совмести рамку со всей доской"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding(8, 6, 8, 6)
+            background = bg(Color.rgb(48, 28, 76), 12f)
+        }
+        val handle = TextView(this).apply {
+            text = "↘"
+            textSize = 24f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = bg(Color.rgb(92, 48, 145), 12f)
+        }
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(4, 3, 4, 3)
+            background = bg(Color.rgb(18, 14, 29), 14f)
+        }
+        fun control(label: String, action: () -> Unit): TextView =
+            TextView(this).apply {
+                text = label
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                setPadding(10, 8, 10, 8)
+                background = bg(Color.rgb(48, 34, 70), 10f)
+                setOnClickListener { action() }
+            }
+
+        val windowParams = params(size, size + topBar + bottomBar, focusable = true).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = ((screenW - initialSize) / 2).coerceAtLeast(0)
-            y = (screenH * 0.18f).toInt()
+            this.x = x
+            this.y = (y - topBar).coerceAtLeast(0)
         }
-        wm.addView(guide, p)
-        guide.setOnTouchListener(object : View.OnTouchListener {
-            var downX = 0f
-            var downY = 0f
-            var startX = 0
-            var startY = 0
-            var startW = initialSize
-            var startH = initialSize
-            var resize = false
-            override fun onTouch(v: View, e: MotionEvent): Boolean {
-                val lp = v.layoutParams as WindowManager.LayoutParams
-                when (e.action) {
-                    MotionEvent.ACTION_DOWN -> {
-                        downX = e.rawX; downY = e.rawY
-                        startX = lp.x; startY = lp.y
-                        startW = lp.width; startH = lp.height
-                        resize = e.x > v.width * 0.78f && e.y > v.height * 0.78f
-                        return true
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        val dx = (e.rawX - downX).toInt()
-                        val dy = (e.rawY - downY).toInt()
-                        if (resize) {
-                            val size = (startW + dx + dy).coerceIn(150, minOf(screenW, screenH))
-                            lp.width = size; lp.height = size
-                        } else {
-                            lp.x = (startX + dx).coerceIn(0, screenW - lp.width)
-                            lp.y = (startY + dy).coerceIn(0, screenH - lp.height)
-                        }
-                        wm.updateViewLayout(v, lp)
-                        return true
-                    }
-                    MotionEvent.ACTION_UP -> {
-                        BoardCalibration.setFromPixels(this@OverlayService, lp.x, lp.y, lp.width, lp.height, screenW, screenH)
-                        captureStatus?.text = "Область доски сохранена. Проверь рамку на экране."
-                        wm.removeView(guide)
-                        return true
-                    }
-                }
-                return false
-            }
+        root.addView(outline, FrameLayout.LayoutParams(-1, size).apply { topMargin = topBar })
+        root.addView(instruction, FrameLayout.LayoutParams(-1, topBar).apply { gravity = Gravity.TOP })
+        root.addView(handle, FrameLayout.LayoutParams((48f * density).toInt(), (48f * density).toInt()).apply {
+            gravity = Gravity.TOP or Gravity.RIGHT
+            topMargin = topBar + size - (48f * density).toInt()
         })
+        root.addView(controls, FrameLayout.LayoutParams(-1, bottomBar).apply { gravity = Gravity.BOTTOM })
+        controls.addView(control("Сброс", {
+            size = (screenW * 0.84f).toInt().coerceIn(minBoard, maxBoard)
+            x = (screenW - size) / 2
+            y = (screenH * 0.32f).toInt().coerceIn(0, screenH - size - bottomBar)
+            windowParams.x = x
+            windowParams.y = (y - topBar).coerceAtLeast(0)
+            windowParams.width = size
+            windowParams.height = size + topBar + bottomBar
+            root.updateLayoutChildren(size, topBar, bottomBar, density)
+            wm.updateViewLayout(root, windowParams)
+        }), LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = 4 })
+        controls.addView(control("Отмена", {
+            wm.removeView(root)
+            showPanel()
+        }), LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = 4; rightMargin = 4 })
+        controls.addView(control("Сохранить", {
+            BoardCalibration.setFromPixels(
+                this@OverlayService, windowParams.x, windowParams.y + topBar,
+                windowParams.width, windowParams.height - topBar - bottomBar,
+                screenW, screenH
+            )
+            wm.removeView(root)
+            showPanel()
+        }), LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = 4 })
+
+        wm.addView(root, windowParams)
+
+        val dragResize = View.OnTouchListener { v, e ->
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.setTag(R.id.calibration_touch_x, e.rawX)
+                    v.setTag(R.id.calibration_touch_y, e.rawY)
+                    v.setTag(R.id.calibration_start_x, windowParams.x)
+                    v.setTag(R.id.calibration_start_y, windowParams.y)
+                    v.setTag(R.id.calibration_start_size, size)
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = (e.rawX - (v.getTag(R.id.calibration_touch_x) as Float)).toInt()
+                    val dy = (e.rawY - (v.getTag(R.id.calibration_touch_y) as Float)).toInt()
+                    val startX = v.getTag(R.id.calibration_start_x) as Int
+                    val startY = v.getTag(R.id.calibration_start_y) as Int
+                    val startSize = v.getTag(R.id.calibration_start_size) as Int
+                    if (v === handle) {
+                        size = (startSize + (dx + dy) / 2).coerceIn(minBoard, maxBoard)
+                        windowParams.width = size
+                        windowParams.height = size + topBar + bottomBar
+                        windowParams.x = startX.coerceIn(0, screenW - size)
+                        windowParams.y = startY.coerceIn(0, screenH - windowParams.height)
+                        root.updateLayoutChildren(size, topBar, bottomBar, density)
+                    } else {
+                        windowParams.x = (startX + dx).coerceIn(0, screenW - windowParams.width)
+                        windowParams.y = (startY + dy).coerceIn(0, screenH - windowParams.height)
+                    }
+                    wm.updateViewLayout(root, windowParams)
+                    true
+                }
+                MotionEvent.ACTION_UP -> true
+                else -> false
+            }
+        }
+        outline.setOnTouchListener(dragResize)
+        handle.setOnTouchListener(dragResize)
     }
 
+    private fun FrameLayout.updateLayoutChildren(size: Int, topBar: Int, bottomBar: Int, density: Float) {
+        val outline = getChildAt(0)
+        (outline.layoutParams as FrameLayout.LayoutParams).apply { width = -1; height = size; topMargin = topBar }
+            .also { outline.layoutParams = it }
+        val instruction = getChildAt(1)
+        (instruction.layoutParams as FrameLayout.LayoutParams).apply { width = -1; height = topBar }
+            .also { instruction.layoutParams = it }
+        val handle = getChildAt(2)
+        (handle.layoutParams as FrameLayout.LayoutParams).apply {
+            width = (48f * density).toInt()
+            height = (48f * density).toInt()
+            topMargin = topBar + size - height
+        }.also { handle.layoutParams = it }
+    }
 
     private fun inferMoverIsWhite(previous: String, next: String): Boolean? {
         fun cells(placement: String): CharArray? {
