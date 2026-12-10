@@ -35,7 +35,7 @@ class BoardMoveTrackerTest {
         val result = tracker.update("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR")
         // A single e-pawn move is unambiguous and should be accepted.
         assertEquals(true, result.accepted)
-        val ambiguous = tracker.update("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR")
+        val ambiguous = tracker.update("rnbqkbnr/pppp1ppp/8/4p3/4P1P1/8/PPPP1P1P/RNBQKBNR")
         assertEquals(false, ambiguous.accepted)
     }
 }
