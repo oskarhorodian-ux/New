@@ -19,6 +19,8 @@ class OverlayService : Service() {
     private var hints = false
     private var autoMoves = false
     private var engineStatus: TextView? = null
+    private var analysisStatus: TextView? = null
+    private var fenInput: EditText? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
@@ -34,9 +36,9 @@ class OverlayService : Service() {
         }
     }
 
-    private fun params(w: Int, h: Int) = WindowManager.LayoutParams(
+    private fun params(w: Int, h: Int, focusable: Boolean = false) = WindowManager.LayoutParams(
         w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        (if (focusable) 0 else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         PixelFormat.TRANSLUCENT
     )
 
@@ -92,12 +94,62 @@ class OverlayService : Service() {
             setPadding(4, 10, 4, 8)
         }
         root.addView(engineStatus)
+        fenInput = EditText(this).apply {
+            hint = "FEN позиции (пока ввод вручную)"
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.LTGRAY)
+            setSingleLine(false)
+            minLines = 2
+            maxLines = 3
+            setPadding(10, 8, 10, 8)
+            background = bg(Color.rgb(35, 29, 48), 12f)
+            setText("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+        }
+        root.addView(fenInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
+        analysisStatus = TextView(this).apply {
+            text = "Анализатор ожидает FEN позиции"
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+            setPadding(4, 8, 4, 8)
+        }
+        root.addView(analysisStatus)
+        root.addView(textButton("АНАЛИЗИРОВАТЬ ПОЗИЦИЮ") { runPositionAnalysis() },
+            LinearLayout.LayoutParams(-1, 50).apply { topMargin = 6 })
         root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") { hints=!hints; closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         root.addView(textButton(if(autoMoves)"Автоходы: ВКЛ" else "Автоходы") { autoMoves=!autoMoves; closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         root.addView(textButton("Установить размер доски") { showResizeGuide() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         panel=root
-        val p=params(270,-2).apply { gravity=Gravity.TOP or Gravity.START; x=12; y=176 }
+        val p=params(290,-2, focusable = true).apply { gravity=Gravity.TOP or Gravity.START; x=12; y=176 }
         wm.addView(root,p)
+    }
+
+    private fun runPositionAnalysis() {
+        val fen = fenInput?.text?.toString()?.trim().orEmpty()
+        if (fen.isBlank()) {
+            analysisStatus?.text = "Введи FEN позиции"
+            return
+        }
+        analysisStatus?.text = "Stockfish анализирует позицию…"
+        StockfishRuntime.analyze(
+            fen = fen,
+            depth = 24,
+            onInfo = { info ->
+                mainHandler.post {
+                    val score = when {
+                        info.mateIn != null -> "мат за ${info.mateIn}"
+                        info.centipawns != null -> "оценка ${"%.2f".format(info.centipawns / 100.0)}"
+                        else -> "оценка вычисляется"
+                    }
+                    analysisStatus?.text = "Глубина ${info.depth ?: "—"} · $score\nЛиния: ${info.principalVariation.take(8).joinToString(" ")}"
+                }
+            },
+            onBestMove = { move ->
+                mainHandler.post {
+                    analysisStatus?.text = "${analysisStatus?.text.orEmpty()}\nЛучший ход: $move"
+                }
+            }
+        )
     }
 
     private fun showResizeGuide() {
