@@ -32,6 +32,7 @@ class ScreenCapturePipeline(
     private var display: VirtualDisplay? = null
     private var closed = false
     private var resourcesReleased = false
+    private var lastFrameAt = 0L
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
             closed = true
@@ -52,6 +53,9 @@ class ScreenCapturePipeline(
             reader?.setOnImageAvailableListener({ source ->
                 val image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
                 try {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastFrameAt < 500L) return@setOnImageAvailableListener
+                    lastFrameAt = now
                     val bitmap = imageToBitmap(image)
                     if (!closed) onFrame(bitmap)
                     else bitmap.recycle()
