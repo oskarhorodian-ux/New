@@ -189,7 +189,7 @@ class OverlayService : Service() {
             maxLines = 3
             setPadding(10, 8, 10, 8)
             background = bg(Color.rgb(35, 29, 48), 12f)
-            setText("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+            setText(latestFen.ifBlank { "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" })
         }
         root.addView(fenInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
         analysisStatus = TextView(this).apply {
@@ -199,7 +199,15 @@ class OverlayService : Service() {
             setPadding(4, 8, 4, 8)
         }
         root.addView(analysisStatus)
-        root.addView(textButton(if (ownWhite) "Моя сторона: белые" else "Моя сторона: чёрные") { ownWhite = !ownWhite; isOwnTurn = latestFen.split(" ").getOrNull(1) == if (ownWhite) "w" else "b"; hintOverlay?.setPosition(latestFen, ownWhite); hintOverlay?.setBestMove(null); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
+        root.addView(textButton(if (ownWhite) "Моя сторона: белые" else "Моя сторона: чёрные") {
+            ownWhite = !ownWhite
+            isOwnTurn = latestFen.split(" ").getOrNull(1) == if (ownWhite) "w" else "b"
+            lastAnalyzedFen = ""
+            hintOverlay?.setPosition(latestFen, ownWhite)
+            hintOverlay?.setBestMove(null)
+            closePanel(); showPanel()
+            if (hints && latestFen.isNotBlank() && isOwnTurn) analyzeFen(latestFen)
+        }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
         root.addView(textButton(if (whiteToMove) "Сейчас ход: белых" else "Сейчас ход: чёрных") {
             whiteToMove = !whiteToMove
             val parts = latestFen.split(" ").toMutableList()
@@ -212,6 +220,7 @@ class OverlayService : Service() {
                 hintOverlay?.setBestMove(null)
             }
             closePanel(); showPanel()
+            if (hints && latestFen.isNotBlank() && isOwnTurn) analyzeFen(latestFen)
         }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
         root.addView(textButton("АНАЛИЗИРОВАТЬ ПОЗИЦИЮ") { runPositionAnalysis() },
             LinearLayout.LayoutParams(-1, 50).apply { topMargin = 6 })
