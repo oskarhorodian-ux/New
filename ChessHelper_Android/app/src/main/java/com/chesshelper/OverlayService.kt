@@ -309,11 +309,13 @@ class OverlayService : Service() {
             onInfo = { info ->
                 mainHandler.post {
                     val score = when {
-                        info.mateIn != null -> "мат за ${info.mateIn}"
+                        info.mateIn != null -> "мат по расчёту за ${kotlin.math.abs(info.mateIn)} ход(ов)"
                         info.centipawns != null -> "оценка ${"%.2f".format(info.centipawns / 100.0)}"
                         else -> "оценка вычисляется"
                     }
-                    analysisStatus?.text = "Глубина ${info.depth ?: "—"} · $score\nЛиния: ${info.principalVariation.take(8).joinToString(" ")}"
+                    val line = info.principalVariation.take(16).joinToString(" ")
+                    val heading = if (info.mateIn != null) "Линия форсированного мата (расчёт движка)" else "Лучшая найденная линия"
+                    analysisStatus?.text = "Глубина ${info.depth ?: "—"} · $score\n$heading: $line"
                 }
             },
             onBestMove = { move ->
