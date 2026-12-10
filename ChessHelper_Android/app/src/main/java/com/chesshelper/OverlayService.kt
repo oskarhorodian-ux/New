@@ -24,6 +24,7 @@ class OverlayService : Service() {
     private var hints = false
     @Volatile private var ownWhite = true
     @Volatile private var whiteToMove = true
+    @Volatile private var turnKnown = false
     private var latestFen = ""
     // Avoid starting the same Stockfish analysis repeatedly for an unchanged position.
     private var lastAnalyzedFen = ""
@@ -95,13 +96,28 @@ class OverlayService : Service() {
                                             }
                                             if (candidatePlacementFrames >= 3 && stableBoardPlacement != placement) {
                                                 if (stableBoardPlacement == null) {
-                                                    val initialRights = if (placement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR") "KQkq" else "-"
+                                                    val isStandardStart = placement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+                                                    val initialRights = if (isStandardStart) "KQkq" else "-"
+                                                    if (isStandardStart) { whiteToMove = true; turnKnown = true } else { turnKnown = false }
                                                     val seed = "$placement ${if (whiteToMove) "w" else "b"} $initialRights - 0 1"
                                                     val baseline = moveTracker.reset(seed)
                                                     recognizedFen = baseline.fen
                                                     stableBoardPlacement = placement
                                                     transitionMessage = "Начальная позиция сохранена"
                                                 } else {
+                                                    if (!turnKnown) {
+                                                        val inferredMover = inferMoverIsWhite(stableBoardPlacement!!, placement)
+                                                        if (inferredMover != null) {
+                                                            whiteToMove = inferredMover
+                                                            val seed = "$stableBoardPlacement ${if (whiteToMove) "w" else "b"} - - 0 1"
+                                                            moveTracker.reset(seed)
+                                                            turnKnown = true
+                                                        }
+                                                    }
+                                                    if (!turnKnown) {
+                                                        transitionMessage = "Первый ход не удалось определить · укажи очередь вручную"
+                                                        recognizedFen = latestFen
+                                                    } else {
                                                     val update = moveTracker.update(placement)
                                                     transitionMessage = update.message
                                                     if (update.accepted && update.move != null) {
@@ -113,6 +129,7 @@ class OverlayService : Service() {
                                                         stableBoardPlacement = placement
                                                     } else {
                                                         recognizedFen = moveTracker.currentFen().ifBlank { latestFen }
+                                                    }
                                                     }
                                                 }
                                             } else if (stableBoardPlacement == placement) {
@@ -132,14 +149,14 @@ class OverlayService : Service() {
                                             hintOverlay?.setBestMove(null)
                                         }
                                         latestFen = recognizedFen
-                                        isOwnTurn = whiteToMove == ownWhite
+                                        isOwnTurn = turnKnown && whiteToMove == ownWhite
                                         fenInput?.setText(recognizedFen)
                                         captureStatus?.text = "$transitionMessage · min %.0f%%".format(recognized.minimumConfidence * 100f)
                                         if (hints) {
                                             hintOverlay?.setPosition(recognizedFen, ownWhite)
                                             hintOverlay?.setBestMove(null)
                                             updateHintVisibility()
-                                            if (isOwnTurn && recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8 && lastAnalyzedFen != recognizedFen) analyzeFen(recognizedFen)
+                                            if (turnKnown && isOwnTurn && recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8 && lastAnalyzedFen != recognizedFen) analyzeFen(recognizedFen)
                                         }
                                     }
                                 },
@@ -327,8 +344,9 @@ class OverlayService : Service() {
             if (hints && latestFen.isNotBlank() && isOwnTurn) analyzeFen(latestFen)
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
 
-        content.addView(textButton(if (whiteToMove) "Сейчас ход белых  ·  изменить" else "Сейчас ход чёрных  ·  изменить") {
+        content.addView(textButton(if (!turnKnown) "Ход: определится автоматически · указать вручную" else if (whiteToMove) "Сейчас ход белых  ·  изменить" else "Сейчас ход чёрных  ·  изменить") {
             whiteToMove = !whiteToMove
+            turnKnown = true
             val parts = latestFen.split(" ").toMutableList()
             if (parts.size >= 2) {
                 parts[1] = if (whiteToMove) "w" else "b"
@@ -406,7 +424,9 @@ class OverlayService : Service() {
             return
         }
         latestFen = fen
-        isOwnTurn = fen.split(" ").getOrNull(1) == if (ownWhite) "w" else "b"
+        turnKnown = true
+        whiteToMove = fen.split(" ").getOrNull(1) == "w"
+        isOwnTurn = whiteToMove == ownWhite
         if (hints) updateHintVisibility()
         hintOverlay?.setPosition(fen, ownWhite)
         analyzeFen(fen)
@@ -414,7 +434,9 @@ class OverlayService : Service() {
 
     private fun analyzeFen(fen: String) {
         latestFen = fen
-        isOwnTurn = fen.split(" ").getOrNull(1) == if (ownWhite) "w" else "b"
+        turnKnown = true
+        whiteToMove = fen.split(" ").getOrNull(1) == "w"
+        isOwnTurn = whiteToMove == ownWhite
         lastAnalyzedFen = fen
         analysisStatus?.text = "Stockfish анализирует позицию…"
         StockfishRuntime.analyze(
@@ -520,6 +542,36 @@ class OverlayService : Service() {
                 return false
             }
         })
+    }
+
+
+    private fun inferMoverIsWhite(previous: String, next: String): Boolean? {
+        fun cells(placement: String): CharArray? {
+            val rows = placement.split("/")
+            if (rows.size != 8) return null
+            val out = CharArray(64) { '.' }
+            return try {
+                rows.forEachIndexed { rowIndex, row ->
+                    var file = 0
+                    row.forEach { ch ->
+                        if (ch in '1'..'8') file += ch.digitToInt()
+                        else {
+                            if (ch !in "pnbrqkPNBRQK" || file !in 0..7) return null
+                            out[rowIndex * 8 + file] = ch
+                            file++
+                        }
+                    }
+                    if (file != 8) return null
+                }
+                out
+            } catch (_: Exception) { null }
+        }
+        val before = cells(previous) ?: return null
+        val after = cells(next) ?: return null
+        val removedSides = (0 until 64).filter { before[it] != '.' && after[it] == '.' }.map { before[it].isUpperCase() }.distinct()
+        if (removedSides.size == 1) return removedSides.single()
+        val addedSides = (0 until 64).filter { before[it] == '.' && after[it] != '.' }.map { after[it].isUpperCase() }.distinct()
+        return addedSides.singleOrNull()
     }
 
     private fun closePanel() { panel?.let { wm.removeView(it) }; panel=null }
