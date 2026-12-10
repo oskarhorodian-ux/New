@@ -22,7 +22,8 @@ class OverlayService : Service() {
     private var bubble: View? = null
     private var panel: View? = null
     private var hints = false
-    private var ownWhite = true
+    @Volatile private var ownWhite = true
+    @Volatile private var whiteToMove = true
     private var latestFen = ""
     private var isOwnTurn = false
     private var autoMoves = false
@@ -62,7 +63,33 @@ class OverlayService : Service() {
                     if (!capturePaused) {
                         val result = BoardFrameAnalyzer.inspect(frame, BoardCalibration.left, BoardCalibration.top, BoardCalibration.right, BoardCalibration.bottom)
                         mainHandler.post {
-                            captureStatus?.text = if (result.looksLikeBoard) "Экран захвачен · ${result.message} Контраст: ${"%.0f".format(result.lightDarkContrast)}" else "Экран захвачен · ${result.message}"
+                            captureStatus?.text = if (result.looksLikeBoard) "Доска найдена · контраст ${"%.0f".format(result.lightDarkContrast)}" else "Экран захвачен · ${result.message}"
+                        }
+                        if (result.looksLikeBoard) {
+                            BoardRecognitionRuntime.submit(
+                                context = this,
+                                frame = frame,
+                                left = BoardCalibration.left,
+                                top = BoardCalibration.top,
+                                right = BoardCalibration.right,
+                                bottom = BoardCalibration.bottom,
+                                whiteAtBottom = ownWhite,
+                                whiteToMove = whiteToMove,
+                                onResult = { recognized ->
+                                    mainHandler.post {
+                                        latestFen = recognized.fen
+                                        isOwnTurn = whiteToMove == ownWhite
+                                        fenInput?.setText(recognized.fen)
+                                        captureStatus?.text = "${recognized.message} · min %.0f%%".format(recognized.minimumConfidence * 100f)
+                                        if (hints) {
+                                            hintOverlay?.setPosition(recognized.fen, ownWhite)
+                                            hintOverlay?.setBestMove(null)
+                                            updateHintVisibility()
+                                        }
+                                    }
+                                },
+                                onError = { message -> mainHandler.post { captureStatus?.text = message } }
+                            )
                         }
                     }
                     frame.recycle()
@@ -172,6 +199,19 @@ class OverlayService : Service() {
         }
         root.addView(analysisStatus)
         root.addView(textButton(if (ownWhite) "Моя сторона: белые" else "Моя сторона: чёрные") { ownWhite = !ownWhite; isOwnTurn = latestFen.split(" ").getOrNull(1) == if (ownWhite) "w" else "b"; hintOverlay?.setPosition(latestFen, ownWhite); hintOverlay?.setBestMove(null); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
+        root.addView(textButton(if (whiteToMove) "Сейчас ход: белых" else "Сейчас ход: чёрных") {
+            whiteToMove = !whiteToMove
+            val parts = latestFen.split(" ").toMutableList()
+            if (parts.size >= 2) {
+                parts[1] = if (whiteToMove) "w" else "b"
+                latestFen = parts.joinToString(" ")
+                fenInput?.setText(latestFen)
+                isOwnTurn = whiteToMove == ownWhite
+                hintOverlay?.setPosition(latestFen, ownWhite)
+                hintOverlay?.setBestMove(null)
+            }
+            closePanel(); showPanel()
+        }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
         root.addView(textButton("АНАЛИЗИРОВАТЬ ПОЗИЦИЮ") { runPositionAnalysis() },
             LinearLayout.LayoutParams(-1, 50).apply { topMargin = 6 })
         root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") { hints=!hints; updateHintVisibility(); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
