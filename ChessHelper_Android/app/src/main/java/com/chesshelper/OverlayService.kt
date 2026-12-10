@@ -25,10 +25,11 @@ class OverlayService : Service() {
     @Volatile private var ownWhite = true
     @Volatile private var whiteToMove = true
     private var latestFen = ""
-    // Stabilizes recognized positions and infers a turn change after a settled board move.
+    // Requires three stable frames before accepting a board transition.
     private var stableBoardPlacement: String? = null
     private var candidateBoardPlacement: String? = null
     private var candidatePlacementFrames = 0
+    private val moveTracker = BoardMoveTracker()
     private var isOwnTurn = false
     private var autoMoves = false
     private var engineStatus: TextView? = null
@@ -82,6 +83,8 @@ class OverlayService : Service() {
                                 onResult = { recognized ->
                                     mainHandler.post {
                                         val placement = recognized.fen.substringBefore(' ')
+                                        var recognizedFen = latestFen
+                                        var transitionMessage = recognized.message
                                         if (recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8) {
                                             if (placement == candidateBoardPlacement) candidatePlacementFrames++
                                             else {
@@ -89,22 +92,42 @@ class OverlayService : Service() {
                                                 candidatePlacementFrames = 1
                                             }
                                             if (candidatePlacementFrames >= 3 && stableBoardPlacement != placement) {
-                                                if (stableBoardPlacement != null) {
-                                                    whiteToMove = !whiteToMove
-                                                    captureStatus?.text = "Обнаружено изменение позиции · очередь переключена"
+                                                if (stableBoardPlacement == null) {
+                                                    val seed = "$placement ${if (whiteToMove) "w" else "b"} - - 0 1"
+                                                    val baseline = moveTracker.reset(seed)
+                                                    recognizedFen = baseline.fen
+                                                    stableBoardPlacement = placement
+                                                    transitionMessage = "Начальная позиция сохранена"
+                                                } else {
+                                                    val update = moveTracker.update(placement)
+                                                    transitionMessage = update.message
+                                                    if (update.accepted && update.move != null) {
+                                                        stableBoardPlacement = placement
+                                                        whiteToMove = !whiteToMove
+                                                        recognizedFen = update.fen
+                                                    } else if (update.accepted) {
+                                                        recognizedFen = update.fen
+                                                        stableBoardPlacement = placement
+                                                    } else {
+                                                        recognizedFen = moveTracker.currentFen().ifBlank { latestFen }
+                                                    }
                                                 }
-                                                stableBoardPlacement = placement
+                                            } else if (stableBoardPlacement == placement) {
+                                                recognizedFen = moveTracker.currentFen().ifBlank { latestFen }
                                             }
                                         } else {
                                             candidateBoardPlacement = null
                                             candidatePlacementFrames = 0
+                                            transitionMessage = "Низкая уверенность: ход не подтверждён"
                                         }
-                                        val turn = if (whiteToMove) "w" else "b"
-                                        val recognizedFen = placement + " " + turn + " - - 0 1"
+                                        if (recognizedFen.isBlank()) {
+                                            val turn = if (whiteToMove) "w" else "b"
+                                            recognizedFen = "$placement $turn - - 0 1"
+                                        }
                                         latestFen = recognizedFen
                                         isOwnTurn = whiteToMove == ownWhite
                                         fenInput?.setText(recognizedFen)
-                                        captureStatus?.text = "${recognized.message} · min %.0f%%".format(recognized.minimumConfidence * 100f)
+                                        captureStatus?.text = "$transitionMessage · min %.0f%%".format(recognized.minimumConfidence * 100f)
                                         if (hints) {
                                             hintOverlay?.setPosition(recognizedFen, ownWhite)
                                             hintOverlay?.setBestMove(null)
