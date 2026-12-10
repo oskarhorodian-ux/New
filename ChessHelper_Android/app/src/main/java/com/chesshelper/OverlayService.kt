@@ -556,7 +556,7 @@ class OverlayService : Service() {
         })
         root.addView(controls, FrameLayout.LayoutParams(-1, bottomBar).apply { gravity = Gravity.BOTTOM })
         controls.addView(control("Сброс", {
-            size = (screenW * 0.84f).toInt().coerceIn(minBoard, maxBoard)
+            size = (screenW * 0.96f).toInt().coerceIn(minBoard, maxBoard)
             x = (screenW - size) / 2
             y = (screenH * 0.32f).toInt().coerceIn(0, screenH - size - bottomBar)
             windowParams.x = x
