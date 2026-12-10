@@ -22,6 +22,8 @@ class OverlayService : Service() {
     private var bubble: View? = null
     private var panel: View? = null
     private var hints = false
+    private var ownWhite = true
+    private var latestFen = ""
     private var autoMoves = false
     private var engineStatus: TextView? = null
     private var analysisStatus: TextView? = null
@@ -162,6 +164,7 @@ class OverlayService : Service() {
             setPadding(4, 8, 4, 8)
         }
         root.addView(analysisStatus)
+        root.addView(textButton(if (ownWhite) "Моя сторона: белые" else "Моя сторона: чёрные") { ownWhite = !ownWhite; hintOverlay?.setPosition(latestFen, ownWhite); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
         root.addView(textButton("АНАЛИЗИРОВАТЬ ПОЗИЦИЮ") { runPositionAnalysis() },
             LinearLayout.LayoutParams(-1, 50).apply { topMargin = 6 })
         root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") { hints=!hints; updateHintVisibility(); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
@@ -178,6 +181,9 @@ class OverlayService : Service() {
             analysisStatus?.text = "Введи FEN позиции"
             return
         }
+        latestFen = fen
+        if (hints) updateHintVisibility()
+        hintOverlay?.setPosition(fen, ownWhite)
         analysisStatus?.text = "Stockfish анализирует позицию…"
         StockfishRuntime.analyze(
             fen = fen,
@@ -208,6 +214,7 @@ class OverlayService : Service() {
                 val view = MoveHintOverlay(this)
                 val p = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT)
                 hintOverlay = view
+                if (latestFen.isNotBlank()) view.setPosition(latestFen, ownWhite)
                 wm.addView(view, p)
             }
             hintOverlay?.visibility = View.VISIBLE
