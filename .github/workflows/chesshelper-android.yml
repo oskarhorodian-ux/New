@@ -15,11 +15,25 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
+      - name: Install Android SDK and NDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+      - name: Fetch and build official Stockfish 19 for Android ARM64
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+        run: |
+          git clone --depth 1 --branch sf_19 https://github.com/official-stockfish/Stockfish.git stockfish-src
+          export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          make -C stockfish-src/src -j2 build ARCH=armv8 COMP=ndk
+          mkdir -p ChessHelper_Android/app/src/main/jniLibs/arm64-v8a
+          cp stockfish-src/src/stockfish ChessHelper_Android/app/src/main/jniLibs/arm64-v8a/libstockfish.so
+          chmod 755 ChessHelper_Android/app/src/main/jniLibs/arm64-v8a/libstockfish.so
+          cp stockfish-src/Copying.txt ChessHelper_Android/app/src/main/assets/engine-GPL-3.0.txt
+          echo "Stockfish source: https://github.com/official-stockfish/Stockfish/tree/sf_19" > ChessHelper_Android/STOCKFISH_SOURCE.txt
+          echo "Exact upstream tag: sf_19" >> ChessHelper_Android/STOCKFISH_SOURCE.txt
+          echo "Android build: make -C src -j2 build ARCH=armv8 COMP=ndk (NDK 27.2.12479018)" >> ChessHelper_Android/STOCKFISH_SOURCE.txt
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build debug APK
         working-directory: ChessHelper_Android
         run: gradle :app:assembleDebug
