@@ -1,6 +1,11 @@
 package com.chesshelper
 
 import android.app.Service
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.graphics.Color
@@ -22,10 +27,13 @@ class OverlayService : Service() {
     private var analysisStatus: TextView? = null
     private var fenInput: EditText? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var capture: ScreenCapturePipeline? = null
+    private var captureStatus: TextView? = null
 
     override fun onCreate() {
         super.onCreate()
         running = true
+        startCaptureForeground()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         showBubble()
         StockfishRuntime.start(this) { ready, message ->
@@ -36,6 +44,36 @@ class OverlayService : Service() {
         }
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val grantData = CaptureGrant.data
+        if (CaptureGrant.resultCode == android.app.Activity.RESULT_OK && grantData != null && capture == null) {
+            capture = ScreenCapturePipeline(this, CaptureGrant.resultCode, grantData,
+                onFrame = { frame ->
+                    val result = BoardFrameAnalyzer.inspect(frame, BoardCalibration.left, BoardCalibration.top, BoardCalibration.right, BoardCalibration.bottom)
+                    frame.recycle()
+                    mainHandler.post {
+                        captureStatus?.text = if (result.looksLikeBoard) "Экран захвачен · ${result.message} Контраст: ${"%.0f".format(result.lightDarkContrast)}" else "Экран захвачен · ${result.message}"
+                    }
+                },
+                onError = { message -> mainHandler.post { captureStatus?.text = message } }
+            )
+            if (!capture!!.start()) captureStatus?.text = "Захват экрана не запустился"
+        } else if (grantData == null) {
+            captureStatus?.text = "Сначала разреши трансляцию экрана в главном окне"
+        }
+        return START_STICKY
+    }
+
+    private fun startCaptureForeground() {
+        val channelId = "chess_helper_capture"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(channelId, "Chess Helper screen capture", NotificationManager.IMPORTANCE_LOW)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, channelId) else Notification.Builder(this)
+        val notification = builder.setContentTitle("Chess Helper активен").setContentText("Захват экрана после твоего разрешения").setSmallIcon(android.R.drawable.ic_menu_view).setOngoing(true).build()
+        if (Build.VERSION.SDK_INT >= 29) startForeground(41, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION) else startForeground(41, notification)
+    }
     private fun params(w: Int, h: Int, focusable: Boolean = false) = WindowManager.LayoutParams(
         w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
         (if (focusable) 0 else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -94,6 +132,8 @@ class OverlayService : Service() {
             setPadding(4, 10, 4, 8)
         }
         root.addView(engineStatus)
+        captureStatus = TextView(this).apply { text = "Захват экрана ожидает разрешение"; textSize = 11f; setTextColor(Color.LTGRAY); setPadding(4, 6, 4, 6) }
+        root.addView(captureStatus)
         fenInput = EditText(this).apply {
             hint = "FEN позиции (пока ввод вручную)"
             textSize = 11f
@@ -173,6 +213,6 @@ class OverlayService : Service() {
     }
 
     private fun closePanel() { panel?.let { wm.removeView(it) }; panel=null }
-    override fun onDestroy() { StockfishRuntime.stop(); closePanel(); bubble?.let { wm.removeView(it) }; bubble=null; running=false; super.onDestroy() }
+    override fun onDestroy() { capture?.stop(); capture = null; StockfishRuntime.stop(); closePanel(); bubble?.let { wm.removeView(it) }; bubble=null; running=false; super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 }
