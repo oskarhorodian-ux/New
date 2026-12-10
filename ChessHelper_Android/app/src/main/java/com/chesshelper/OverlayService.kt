@@ -25,6 +25,10 @@ class OverlayService : Service() {
     @Volatile private var ownWhite = true
     @Volatile private var whiteToMove = true
     private var latestFen = ""
+    // Stabilizes recognized positions and infers a turn change after a settled board move.
+    private var stableBoardPlacement: String? = null
+    private var candidateBoardPlacement: String? = null
+    private var candidatePlacementFrames = 0
     private var isOwnTurn = false
     private var autoMoves = false
     private var engineStatus: TextView? = null
@@ -77,15 +81,35 @@ class OverlayService : Service() {
                                 whiteToMove = whiteToMove,
                                 onResult = { recognized ->
                                     mainHandler.post {
-                                        latestFen = recognized.fen
+                                        val placement = recognized.fen.substringBefore(' ')
+                                        if (recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8) {
+                                            if (placement == candidateBoardPlacement) candidatePlacementFrames++
+                                            else {
+                                                candidateBoardPlacement = placement
+                                                candidatePlacementFrames = 1
+                                            }
+                                            if (candidatePlacementFrames >= 3 && stableBoardPlacement != placement) {
+                                                if (stableBoardPlacement != null) {
+                                                    whiteToMove = !whiteToMove
+                                                    captureStatus?.text = "Обнаружено изменение позиции · очередь переключена"
+                                                }
+                                                stableBoardPlacement = placement
+                                            }
+                                        } else {
+                                            candidateBoardPlacement = null
+                                            candidatePlacementFrames = 0
+                                        }
+                                        val turn = if (whiteToMove) "w" else "b"
+                                        val recognizedFen = placement + " " + turn + " - - 0 1"
+                                        latestFen = recognizedFen
                                         isOwnTurn = whiteToMove == ownWhite
-                                        fenInput?.setText(recognized.fen)
+                                        fenInput?.setText(recognizedFen)
                                         captureStatus?.text = "${recognized.message} · min %.0f%%".format(recognized.minimumConfidence * 100f)
                                         if (hints) {
-                                            hintOverlay?.setPosition(recognized.fen, ownWhite)
+                                            hintOverlay?.setPosition(recognizedFen, ownWhite)
                                             hintOverlay?.setBestMove(null)
                                             updateHintVisibility()
-                                            if (isOwnTurn && recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8 && lastAnalyzedFen != recognized.fen) analyzeFen(recognized.fen)
+                                            if (isOwnTurn && recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8 && lastAnalyzedFen != recognizedFen) analyzeFen(recognizedFen)
                                         }
                                     }
                                 },
