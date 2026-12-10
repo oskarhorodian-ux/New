@@ -37,6 +37,12 @@ jobs:
           echo "Stockfish source: https://github.com/official-stockfish/Stockfish/tree/sf_19" > ChessHelper_Android/STOCKFISH_SOURCE.txt
           echo "Exact upstream tag: sf_19" >> ChessHelper_Android/STOCKFISH_SOURCE.txt
           echo "Android build: make -C src -j2 build ARCH=armv8 COMP=ndk (NDK 27.2.12479018)" >> ChessHelper_Android/STOCKFISH_SOURCE.txt
+      - name: Fetch on-device chess square classifier
+        run: |
+          mkdir -p ChessHelper_Android/app/src/main/assets/models
+          curl -fL --retry 3 "https://raw.githubusercontent.com/shivanshbtr/Let-It-Chessify-apk/main/android/app/src/main/assets/models/synthetic_classifier.onnx" -o ChessHelper_Android/app/src/main/assets/models/synthetic_classifier.onnx
+          curl -fL --retry 3 "https://raw.githubusercontent.com/shivanshbtr/Let-It-Chessify-apk/main/android/app/src/main/assets/models/synthetic_classifier.onnx.data" -o ChessHelper_Android/app/src/main/assets/models/synthetic_classifier.onnx.data || true
+          test -s ChessHelper_Android/app/src/main/assets/models/synthetic_classifier.onnx
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
