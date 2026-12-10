@@ -193,21 +193,67 @@ class OverlayService : Service() {
     }
 
     private fun showResizeGuide() {
+        val metrics = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        wm.defaultDisplay.getRealMetrics(metrics)
+        val screenW = metrics.widthPixels
+        val screenH = metrics.heightPixels
+        val initialSize = (screenW * 0.78f).toInt().coerceAtLeast(180)
         val guide = TextView(this).apply {
-            text="ПЕРЕТАЩИ УГОЛ\nдля настройки области доски"
-            gravity=Gravity.CENTER; textSize=13f; setTextColor(Color.WHITE)
-            background=GradientDrawable().apply { setColor(0x443D2366); setStroke(3,0xFFB58AFF.toInt()) }
+            text = "ПЕРЕТАЩИ РАМКУ\nУГОЛ — изменить размер"
+            gravity = Gravity.CENTER
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                setColor(0x333D2366)
+                setStroke(3, 0xFFB58AFF.toInt())
+            }
         }
-        val p=params(260,260).apply { gravity=Gravity.TOP or Gravity.START; x=30; y=230 }
-        wm.addView(guide,p)
-        guide.setOnTouchListener(object: View.OnTouchListener {
-            var sx=0f;var sy=0f;var w=260;var h=260
-            override fun onTouch(v:View,e:MotionEvent):Boolean {
-                when(e.action) {
-                    MotionEvent.ACTION_DOWN->{sx=e.rawX;sy=e.rawY;return true}
-                    MotionEvent.ACTION_MOVE->{val d=((e.rawX-sx)+(e.rawY-sy)).toInt();w=(260+d).coerceIn(140,650);h=w;(v.layoutParams as WindowManager.LayoutParams).also{it.width=w;it.height=h;wm.updateViewLayout(v,it)};return true}
-                    MotionEvent.ACTION_UP->{wm.removeView(guide);return true}
-                };return false
+        val p = params(initialSize, initialSize).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = ((screenW - initialSize) / 2).coerceAtLeast(0)
+            y = (screenH * 0.18f).toInt()
+        }
+        wm.addView(guide, p)
+        guide.setOnTouchListener(object : View.OnTouchListener {
+            var downX = 0f
+            var downY = 0f
+            var startX = 0
+            var startY = 0
+            var startW = initialSize
+            var startH = initialSize
+            var resize = false
+            override fun onTouch(v: View, e: MotionEvent): Boolean {
+                val lp = v.layoutParams as WindowManager.LayoutParams
+                when (e.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = e.rawX; downY = e.rawY
+                        startX = lp.x; startY = lp.y
+                        startW = lp.width; startH = lp.height
+                        resize = e.x > v.width * 0.78f && e.y > v.height * 0.78f
+                        return true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val dx = (e.rawX - downX).toInt()
+                        val dy = (e.rawY - downY).toInt()
+                        if (resize) {
+                            val size = (startW + dx + dy).coerceIn(150, minOf(screenW, screenH))
+                            lp.width = size; lp.height = size
+                        } else {
+                            lp.x = (startX + dx).coerceIn(0, screenW - lp.width)
+                            lp.y = (startY + dy).coerceIn(0, screenH - lp.height)
+                        }
+                        wm.updateViewLayout(v, lp)
+                        return true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        BoardCalibration.setFromPixels(lp.x, lp.y, lp.width, lp.height, screenW, screenH)
+                        captureStatus?.text = "Область доски сохранена. Проверь рамку на экране."
+                        wm.removeView(guide)
+                        return true
+                    }
+                }
+                return false
             }
         })
     }
