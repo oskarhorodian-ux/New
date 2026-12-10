@@ -46,7 +46,7 @@ class MoveHintOverlay(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val uci = move ?: return
+        val uci = move
         val l = BoardCalibration.left * width
         val t = BoardCalibration.top * height
         val r = BoardCalibration.right * width
@@ -80,6 +80,7 @@ class MoveHintOverlay(context: Context) : View(context) {
                 }
             }
         }
+        if (uci == null) return
         val from = center(uci.substring(0, 2))
         val to = center(uci.substring(2, 4))
         canvas.drawCircle(from.first, from.second, boardW / 25f, circlePaint)
