@@ -575,22 +575,24 @@ class OverlayService : Service() {
 
         wm.addView(root, windowParams)
 
+        var downX = 0f
+        var downY = 0f
+        var startX = 0
+        var startY = 0
+        var startSize = size
         val dragResize = View.OnTouchListener { v, e ->
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    v.setTag(R.id.calibration_touch_x, e.rawX)
-                    v.setTag(R.id.calibration_touch_y, e.rawY)
-                    v.setTag(R.id.calibration_start_x, windowParams.x)
-                    v.setTag(R.id.calibration_start_y, windowParams.y)
-                    v.setTag(R.id.calibration_start_size, size)
+                    downX = e.rawX
+                    downY = e.rawY
+                    startX = windowParams.x
+                    startY = windowParams.y
+                    startSize = size
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = (e.rawX - (v.getTag(R.id.calibration_touch_x) as Float)).toInt()
-                    val dy = (e.rawY - (v.getTag(R.id.calibration_touch_y) as Float)).toInt()
-                    val startX = v.getTag(R.id.calibration_start_x) as Int
-                    val startY = v.getTag(R.id.calibration_start_y) as Int
-                    val startSize = v.getTag(R.id.calibration_start_size) as Int
+                    val dx = (e.rawX - downX).toInt()
+                    val dy = (e.rawY - downY).toInt()
                     if (v === handle) {
                         size = (startSize + (dx + dy) / 2).coerceIn(minBoard, maxBoard)
                         windowParams.width = size
