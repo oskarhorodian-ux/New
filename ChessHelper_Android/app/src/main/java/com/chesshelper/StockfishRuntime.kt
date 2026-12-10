@@ -37,10 +37,13 @@ object StockfishRuntime {
         fen: String,
         depth: Int = 24,
         onInfo: (StockfishEngine.Info) -> Unit,
-        onBestMove: (String) -> Unit
+        onBestMove: (String) -> Unit,
+        onError: (String) -> Unit = {}
     ) {
         worker.execute {
-            engine?.analyze(fen, depth, onInfo, onBestMove)
+            val active = engine
+            if (active == null) onError("Stockfish не запущен")
+            else if (!active.analyze(fen, depth, onInfo, onBestMove)) onError("Проверь FEN: позиция некорректна или движок не готов")
         }
     }
 
