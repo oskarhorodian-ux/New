@@ -4,7 +4,9 @@ A native Android overlay helper foundation. It does not contain an offline chess
 
 ## Implemented foundation
 - Dark purple launcher screen and Chess Helper branding.
-- Android MediaProjection consent prompt (continuous capture pipeline is not implemented yet).
+- Android MediaProjection foreground service with user consent, throttled frame capture, and lifecycle cleanup.
+- Movable/resizable board calibration rectangle and 8×8 alternating-square contrast validation.
+- Stockfish manual-FEN analysis in the overlay, best-move arrow, and pseudo-legal attacked / undefended / defended-piece markers.
 - Overlay permission flow and floating draggable knight button.
 - Floating panel with controls, hint/auto-move placeholders, and a board-area sizing guide.
 - StockfishEngine.kt: UCI process adapter with handshake, FEN shape validation, depth-limited search, info/PV parsing, and best-move callback.
