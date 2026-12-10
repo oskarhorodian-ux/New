@@ -25,6 +25,8 @@ class OverlayService : Service() {
     @Volatile private var ownWhite = true
     @Volatile private var whiteToMove = true
     private var latestFen = ""
+    // Avoid starting the same Stockfish analysis repeatedly for an unchanged position.
+    private var lastAnalyzedFen = ""
     // Requires three stable frames before accepting a board transition.
     private var stableBoardPlacement: String? = null
     private var candidateBoardPlacement: String? = null
