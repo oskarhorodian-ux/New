@@ -6,6 +6,8 @@ import android.graphics.PixelFormat
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.view.*
 import android.widget.*
 
@@ -16,12 +18,20 @@ class OverlayService : Service() {
     private var panel: View? = null
     private var hints = false
     private var autoMoves = false
+    private var engineStatus: TextView? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
         super.onCreate()
         running = true
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         showBubble()
+        StockfishRuntime.start(this) { ready, message ->
+            mainHandler.post {
+                engineStatus?.text = if (ready) "● $message" else "○ $message"
+                engineStatus?.setTextColor(if (ready) Color.rgb(125, 235, 170) else Color.LTGRAY)
+            }
+        }
     }
 
     private fun params(w: Int, h: Int) = WindowManager.LayoutParams(
@@ -74,6 +84,14 @@ class OverlayService : Service() {
         top.addView(textButton("Ⅱ") { closePanel() }, LinearLayout.LayoutParams(0,48,1f))
         top.addView(textButton("×") { closePanel() }, LinearLayout.LayoutParams(0,48,1f))
         root.addView(top)
+        engineStatus = TextView(this).apply {
+            text = "○ Запуск Stockfish 19…"
+            textSize = 12f
+            setTextColor(Color.LTGRAY)
+            gravity = Gravity.CENTER
+            setPadding(4, 10, 4, 8)
+        }
+        root.addView(engineStatus)
         root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") { hints=!hints; closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         root.addView(textButton(if(autoMoves)"Автоходы: ВКЛ" else "Автоходы") { autoMoves=!autoMoves; closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         root.addView(textButton("Установить размер доски") { showResizeGuide() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
@@ -103,6 +121,6 @@ class OverlayService : Service() {
     }
 
     private fun closePanel() { panel?.let { wm.removeView(it) }; panel=null }
-    override fun onDestroy() { closePanel(); bubble?.let { wm.removeView(it) }; bubble=null; running=false; super.onDestroy() }
+    override fun onDestroy() { StockfishRuntime.stop(); closePanel(); bubble?.let { wm.removeView(it) }; bubble=null; running=false; super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 }
