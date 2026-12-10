@@ -44,6 +44,10 @@ object StockfishRuntime {
         }
     }
 
+    fun stopSearch() {
+        worker.execute { engine?.stopSearch() }
+    }
+
     fun stop() {
         worker.execute {
             engine?.stop()
