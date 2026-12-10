@@ -28,6 +28,7 @@ class OverlayService : Service() {
     private var fenInput: EditText? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var capture: ScreenCapturePipeline? = null
+    private var hintOverlay: MoveHintOverlay? = null
     private var captureStatus: TextView? = null
     @Volatile private var capturePaused = false
 
@@ -163,7 +164,7 @@ class OverlayService : Service() {
         root.addView(analysisStatus)
         root.addView(textButton("АНАЛИЗИРОВАТЬ ПОЗИЦИЮ") { runPositionAnalysis() },
             LinearLayout.LayoutParams(-1, 50).apply { topMargin = 6 })
-        root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") { hints=!hints; closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
+        root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") { hints=!hints; updateHintVisibility(); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         root.addView(textButton(if(autoMoves)"Автоходы: ВКЛ" else "Автоходы") { autoMoves=!autoMoves; closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         root.addView(textButton("Установить размер доски") { showResizeGuide() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         panel=root
@@ -194,11 +195,24 @@ class OverlayService : Service() {
             onBestMove = { move ->
                 mainHandler.post {
                     analysisStatus?.text = "${analysisStatus?.text.orEmpty()}\nЛучший ход: $move"
+                    hintOverlay?.setBestMove(move)
+                    updateHintVisibility()
                 }
             }
         )
     }
 
+    private fun updateHintVisibility() {
+        if (hints) {
+            if (hintOverlay == null) {
+                val view = MoveHintOverlay(this)
+                val p = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT)
+                hintOverlay = view
+                wm.addView(view, p)
+            }
+            hintOverlay?.visibility = View.VISIBLE
+        } else { hintOverlay?.visibility = View.GONE }
+    }
     private fun showResizeGuide() {
         val metrics = android.util.DisplayMetrics()
         @Suppress("DEPRECATION")
@@ -266,6 +280,6 @@ class OverlayService : Service() {
     }
 
     private fun closePanel() { panel?.let { wm.removeView(it) }; panel=null }
-    override fun onDestroy() { capture?.stop(); capture = null; StockfishRuntime.stop(); closePanel(); bubble?.let { wm.removeView(it) }; bubble=null; running=false; super.onDestroy() }
+    override fun onDestroy() { capture?.stop(); capture = null; hintOverlay?.let { wm.removeView(it) }; hintOverlay = null; StockfishRuntime.stop(); closePanel(); bubble?.let { wm.removeView(it) }; bubble=null; running=false; super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 }
