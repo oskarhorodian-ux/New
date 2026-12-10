@@ -505,6 +505,7 @@ class OverlayService : Service() {
         var y = ((BoardCalibration.top + BoardCalibration.bottom) * 0.5f * screenH - size / 2f).toInt()
             .coerceIn(0, screenH - size - bottomBar)
 
+        hintOverlay?.visibility = View.GONE
         val root = FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT) }
         val outline = View(this).apply {
             background = GradientDrawable().apply {
@@ -569,6 +570,7 @@ class OverlayService : Service() {
         }), LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = 4 })
         controls.addView(control("Отмена", {
             wm.removeView(root)
+            updateHintVisibility()
             showPanel()
         }), LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = 4; rightMargin = 4 })
         controls.addView(control("Сохранить", {
@@ -578,6 +580,9 @@ class OverlayService : Service() {
                 screenW, screenH
             )
             wm.removeView(root)
+            if (latestFen.isNotBlank()) hintOverlay?.setPosition(latestFen, ownWhite)
+            hintOverlay?.setBestMove(if (isOwnTurn) latestBestMove else null)
+            updateHintVisibility()
             showPanel()
         }), LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = 4 })
 
