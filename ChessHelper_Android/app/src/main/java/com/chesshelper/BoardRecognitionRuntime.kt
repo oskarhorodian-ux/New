@@ -15,6 +15,7 @@ import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import java.nio.FloatBuffer
 import java.util.concurrent.Executors
+import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 import kotlin.math.min
@@ -37,6 +38,23 @@ object BoardRecognitionRuntime {
     private val worker = Executors.newSingleThreadExecutor()
     private val busy = AtomicBoolean(false)
     @Volatile private var classifier: SquareClassifier? = null
+    // A short temporal vote reduces single-frame piece/empty-square flicker.
+    private val predictionHistory = ArrayDeque<Map<Int, Pair<String, Float>>>()
+
+    @Synchronized
+    private fun smoothPredictions(current: Map<Int, Pair<String, Float>>): Map<Int, Pair<String, Float>> {
+        predictionHistory.addLast(current)
+        while (predictionHistory.size > 3) predictionHistory.removeFirst()
+        val history = predictionHistory.toList()
+        return current.keys.associateWith { square ->
+            val samples = history.mapNotNull { it[square] }
+            val winner = samples.groupBy { it.first }.entries.maxByOrNull { entry ->
+                entry.value.size * 10.0 + entry.value.map { it.second }.average()
+            }
+            winner?.let { it.key to it.value.map { sample -> sample.second }.average().toFloat() }
+                ?: current.getValue(square)
+        }
+    }
 
     fun submit(
         context: Context,
@@ -113,7 +131,8 @@ object BoardRecognitionRuntime {
                 }
             }
 
-            val results = getClassifier(context).classify(crops)
+            val rawResults = getClassifier(context).classify(crops)
+            val results = smoothPredictions(rawResults)
             val labels = results.mapValues { it.value.first }
             val confidences = results.values.map { it.second }
             val low = results.values.count { it.second < 0.72f }
