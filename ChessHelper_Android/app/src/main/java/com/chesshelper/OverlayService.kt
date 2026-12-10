@@ -155,10 +155,14 @@ class OverlayService : Service() {
                                         fenInput?.setText(recognizedFen)
                                         captureStatus?.text = "$transitionMessage · min %.0f%%".format(recognized.minimumConfidence * 100f)
                                         if (hints) {
+                                            // Keep the current arrow while the same position is being
+                                            // recognized again. Clearing it on every camera frame made
+                                            // Stockfish's arrow disappear before the next frame arrived.
                                             hintOverlay?.setPosition(recognizedFen, ownWhite)
-                                            hintOverlay?.setBestMove(null)
                                             updateHintVisibility()
-                                            if (turnKnown && isOwnTurn && recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8 && lastAnalyzedFen != recognizedFen) analyzeFen(recognizedFen)
+                                            if (turnKnown && isOwnTurn && recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8 && lastAnalyzedFen != recognizedFen) {
+                                                analyzeFen(recognizedFen)
+                                            }
                                         }
                                     }
                                 },
