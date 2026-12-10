@@ -5,7 +5,7 @@ object BoardCalibration {
     @Volatile var left: Float = 0.10f
     @Volatile var top: Float = 0.18f
     @Volatile var right: Float = 0.90f
-    @Volatile var bottom: Float = 0.82f
+    @Volatile var bottom: Float = 0.56f
 
     fun setFromPixels(x: Int, y: Int, width: Int, height: Int, screenWidth: Int, screenHeight: Int) {
         if (screenWidth <= 0 || screenHeight <= 0) return
