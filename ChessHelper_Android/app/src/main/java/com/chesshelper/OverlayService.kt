@@ -29,6 +29,7 @@ class OverlayService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var capture: ScreenCapturePipeline? = null
     private var captureStatus: TextView? = null
+    @Volatile private var capturePaused = false
 
     override fun onCreate() {
         super.onCreate()
@@ -49,11 +50,13 @@ class OverlayService : Service() {
         if (CaptureGrant.resultCode == android.app.Activity.RESULT_OK && grantData != null && capture == null) {
             capture = ScreenCapturePipeline(this, CaptureGrant.resultCode, grantData,
                 onFrame = { frame ->
-                    val result = BoardFrameAnalyzer.inspect(frame, BoardCalibration.left, BoardCalibration.top, BoardCalibration.right, BoardCalibration.bottom)
-                    frame.recycle()
-                    mainHandler.post {
-                        captureStatus?.text = if (result.looksLikeBoard) "Экран захвачен · ${result.message} Контраст: ${"%.0f".format(result.lightDarkContrast)}" else "Экран захвачен · ${result.message}"
+                    if (!capturePaused) {
+                        val result = BoardFrameAnalyzer.inspect(frame, BoardCalibration.left, BoardCalibration.top, BoardCalibration.right, BoardCalibration.bottom)
+                        mainHandler.post {
+                            captureStatus?.text = if (result.looksLikeBoard) "Экран захвачен · ${result.message} Контраст: ${"%.0f".format(result.lightDarkContrast)}" else "Экран захвачен · ${result.message}"
+                        }
                     }
+                    frame.recycle()
                 },
                 onError = { message -> mainHandler.post { captureStatus?.text = message } }
             )
@@ -121,8 +124,12 @@ class OverlayService : Service() {
         }
         val top = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL }
         top.addView(textButton("−") { closePanel() }, LinearLayout.LayoutParams(0,48,1f))
-        top.addView(textButton("Ⅱ") { closePanel() }, LinearLayout.LayoutParams(0,48,1f))
-        top.addView(textButton("×") { closePanel() }, LinearLayout.LayoutParams(0,48,1f))
+        top.addView(textButton(if (capturePaused) "▶" else "Ⅱ") {
+            capturePaused = !capturePaused
+            captureStatus?.text = if (capturePaused) "Захват приостановлен" else "Захват экрана активен"
+            closePanel(); showPanel()
+        }, LinearLayout.LayoutParams(0,48,1f))
+        top.addView(textButton("×") { stopSelf() }, LinearLayout.LayoutParams(0,48,1f))
         root.addView(top)
         engineStatus = TextView(this).apply {
             text = "○ Запуск Stockfish 19…"
