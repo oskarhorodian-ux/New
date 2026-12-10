@@ -125,6 +125,10 @@ class OverlayService : Service() {
                                             val turn = if (whiteToMove) "w" else "b"
                                             recognizedFen = "$placement $turn - - 0 1"
                                         }
+                                        if (latestFen.isNotBlank() && latestFen != recognizedFen) {
+                                            StockfishRuntime.stopSearch()
+                                            hintOverlay?.setBestMove(null)
+                                        }
                                         latestFen = recognizedFen
                                         isOwnTurn = whiteToMove == ownWhite
                                         fenInput?.setText(recognizedFen)
