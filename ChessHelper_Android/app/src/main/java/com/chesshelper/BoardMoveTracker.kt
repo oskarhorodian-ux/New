@@ -71,7 +71,7 @@ class BoardMoveTracker {
             val epTo = changed.firstOrNull { next[it] == pawn && old[it] == '.' }
             val isEnPassant = changed.size == 3 && epFrom != null && epTo != null &&
                 kotlin.math.abs((epTo % 8) - (epFrom % 8)) == 1 &&
-                old[epTo] == '.' &&
+                old[epTo] == '.' && enPassant == square(epTo) &&
                 (epTo + if (white) 8 else -8) in 0..63 &&
                 old[epTo + (if (white) 8 else -8)] == (if (white) 'p' else 'P') &&
                 next[epTo + (if (white) 8 else -8)] == '.'
@@ -89,6 +89,7 @@ class BoardMoveTracker {
                 pawnMove = piece.equals('p', true)
                 promotion = pawnMove && (to / 8 == 0 || to / 8 == 7) && next[to] != piece
                 if (pawnMove) {
+                    if (old[to] != '.' && isSide(old[to], white)) return rejected()
                     val fileDelta = kotlin.math.abs((to % 8) - (from % 8))
                     val forward = if (white) from - to else to - from
                     val startRow = if (white) 6 else 1
