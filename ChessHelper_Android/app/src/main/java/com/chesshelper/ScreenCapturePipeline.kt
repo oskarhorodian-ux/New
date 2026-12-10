@@ -25,7 +25,8 @@ class ScreenCapturePipeline(
 ) {
     private val thread = HandlerThread("ChessHelper-Capture").apply { start() }
     private val handler = Handler(thread.looper)
-    private val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+    private val appContext = context.applicationContext
+    private val manager = appContext.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
     private var projection: MediaProjection? = null
     private var reader: ImageReader? = null
     private var display: VirtualDisplay? = null
@@ -35,7 +36,7 @@ class ScreenCapturePipeline(
         return try {
             val metrics = android.util.DisplayMetrics()
             @Suppress("DEPRECATION")
-            (contextDisplay()).getRealMetrics(metrics)
+            (appContext.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.getRealMetrics(metrics)
             val width = metrics.widthPixels.coerceAtLeast(1)
             val height = metrics.heightPixels.coerceAtLeast(1)
             projection = manager.getMediaProjection(resultCode, data)
@@ -66,10 +67,6 @@ class ScreenCapturePipeline(
             false
         }
     }
-
-    private fun contextDisplay(): android.view.Display =
-        (reader?.context?.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager)
-            ?.defaultDisplay ?: throw IllegalStateException("Display unavailable")
 
     private fun imageToBitmap(image: Image): Bitmap {
         val plane = image.planes[0]
