@@ -111,7 +111,7 @@ class MainActivity : Activity() {
             stopService(intent)
             status.text = "Помощник выключен"
         } else {
-            startService(intent)
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
             status.text = "Плавающая кнопка включена"
         }
     }
