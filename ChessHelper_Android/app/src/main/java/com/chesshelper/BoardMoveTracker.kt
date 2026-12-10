@@ -79,6 +79,7 @@ class BoardMoveTracker {
                 from = epFrom!!; to = epTo!!
                 captured = true; pawnMove = true
             } else {
+                if (changed.size != 2) return rejected()
                 val candidates = changed.filter { old[it] != '.' && isSide(old[it], white) && next[it] == '.' }
                 val destinations = changed.filter { next[it] != '.' && isSide(next[it], white) && old[it] != next[it] }
                 if (candidates.size != 1 || destinations.size != 1) return rejected()
