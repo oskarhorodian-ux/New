@@ -212,7 +212,8 @@ class OverlayService : Service() {
                     hintOverlay?.setBestMove(if (isOwnTurn) move else null)
                     updateHintVisibility()
                 }
-            }
+            },
+            onError = { message -> mainHandler.post { analysisStatus?.text = message } }
         )
     }
 
