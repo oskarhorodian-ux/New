@@ -31,6 +31,12 @@ class ScreenCapturePipeline(
     private var reader: ImageReader? = null
     private var display: VirtualDisplay? = null
     private var closed = false
+    private val projectionCallback = object : MediaProjection.Callback() {
+        override fun onStop() {
+            closed = true
+            onError("Трансляция экрана остановлена Android")
+        }
+    }
 
     fun start(): Boolean {
         return try {
@@ -40,6 +46,7 @@ class ScreenCapturePipeline(
             val width = metrics.widthPixels.coerceAtLeast(1)
             val height = metrics.heightPixels.coerceAtLeast(1)
             projection = manager.getMediaProjection(resultCode, data)
+            projection?.registerCallback(projectionCallback, handler)
             reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
             reader?.setOnImageAvailableListener({ source ->
                 val image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
@@ -88,6 +95,7 @@ class ScreenCapturePipeline(
         closed = true
         runCatching { display?.release() }
         runCatching { reader?.close() }
+        runCatching { projection?.unregisterCallback(projectionCallback) }
         runCatching { projection?.stop() }
         display = null
         reader = null
