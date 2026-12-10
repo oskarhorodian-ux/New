@@ -206,7 +206,7 @@ class OverlayService : Service() {
             },
             onBestMove = { move ->
                 mainHandler.post {
-                    analysisStatus?.text = "${analysisStatus?.text.orEmpty()}\nЛучший ход: $move"
+                    analysisStatus?.text = "${analysisStatus?.text?.toString().orEmpty()}\nЛучший ход: $move"
                     hintOverlay?.setBestMove(if (isOwnTurn) move else null)
                     updateHintVisibility()
                 }
