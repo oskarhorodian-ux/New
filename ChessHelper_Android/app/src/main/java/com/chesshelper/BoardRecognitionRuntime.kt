@@ -116,13 +116,14 @@ object BoardRecognitionRuntime {
                     val x1 = ((screenCol + 1) * bgr.cols() / 8.0).toInt()
                     val y0 = (screenRow * bgr.rows() / 8.0).toInt()
                     val y1 = ((screenRow + 1) * bgr.rows() / 8.0).toInt()
-                    val marginX = max(1, ((x1 - x0) * 0.045).toInt())
-                    val marginY = max(1, ((y1 - y0) * 0.045).toInt())
+                    // The upstream digital classifier was trained on the complete
+                    // square crop. Trimming each cell here changes the piece scale
+                    // and can make narrow silhouettes (especially rooks) look empty.
                     val rect = Rect(
-                        (x0 + marginX).coerceAtMost(x1 - 1),
-                        (y0 + marginY).coerceAtMost(y1 - 1),
-                        (x1 - x0 - 2 * marginX).coerceAtLeast(1),
-                        (y1 - y0 - 2 * marginY).coerceAtLeast(1)
+                        x0.coerceAtMost(x1 - 1),
+                        y0.coerceAtMost(y1 - 1),
+                        (x1 - x0).coerceAtLeast(1),
+                        (y1 - y0).coerceAtLeast(1)
                     )
                     val cell = bgr.submat(rect)
                     val prepared = preprocessDigitalCell(cell, file, rank)
