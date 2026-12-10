@@ -205,7 +205,8 @@ class OverlayService : Service() {
             setOnClickListener { if (panel == null) showPanel() else closePanel() }
         }
         bubble = b
-        val p = params(76, 76).apply { gravity = Gravity.TOP or Gravity.START; x = 14; y = 110 }
+        val bubbleSize = (76f * resources.displayMetrics.density).toInt()
+        val p = params(bubbleSize, bubbleSize).apply { gravity = Gravity.TOP or Gravity.START; x = 14; y = 110 }
         wm.addView(b, p)
         b.setOnTouchListener(object : View.OnTouchListener {
             var sx=0f; var sy=0f; var ox=0; var oy=0; var moved=false
