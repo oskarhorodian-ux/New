@@ -85,6 +85,7 @@ class OverlayService : Service() {
                                             hintOverlay?.setPosition(recognized.fen, ownWhite)
                                             hintOverlay?.setBestMove(null)
                                             updateHintVisibility()
+                                            if (isOwnTurn && lastAnalyzedFen != recognized.fen) analyzeFen(recognized.fen)
                                         }
                                     }
                                 },
@@ -232,6 +233,13 @@ class OverlayService : Service() {
         isOwnTurn = fen.split(" ").getOrNull(1) == if (ownWhite) "w" else "b"
         if (hints) updateHintVisibility()
         hintOverlay?.setPosition(fen, ownWhite)
+        analyzeFen(fen)
+    }
+
+    private fun analyzeFen(fen: String) {
+        latestFen = fen
+        isOwnTurn = fen.split(" ").getOrNull(1) == if (ownWhite) "w" else "b"
+        lastAnalyzedFen = fen
         analysisStatus?.text = "Stockfish анализирует позицию…"
         StockfishRuntime.analyze(
             fen = fen,
