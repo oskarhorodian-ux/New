@@ -8,10 +8,10 @@ A native Android overlay helper foundation. It does not contain an offline chess
 - Overlay permission flow.
 - Floating draggable knight button.
 - Floating panel with minimize/pause/close controls, hint toggle, auto-move toggle, and a transparent board-area sizing guide.
-- Initial Stockfish UCI process adapter in `StockfishEngine.kt`: startup handshake, FEN position command, depth-limited search, info/PV parsing, and best-move callback.
+- Stockfish UCI process adapter in `StockfishEngine.kt`: UCI handshake, FEN validation, depth-limited search, info/PV parsing, and best-move callback.\n- `StockfishInstaller.kt`: copies a packaged Android engine executable into private app storage and sets its executable bit.
 
 ## Not implemented yet
-- Stockfish 19 Android executable and matching NNUE network are not bundled yet; therefore the engine adapter cannot start a real engine in this build.
+- Stockfish 19 Android executable and matching NNUE network are not bundled yet; therefore the installer reports that the binary is missing and real analysis cannot start. The expected asset path is `app/src/main/assets/engine/stockfish`.
 - Continuous MediaProjection capture and frame lifecycle.
 - Chessboard / piece recognition and player-color detection.
 - Turn detection and arrow / shield / threat overlays.
@@ -20,7 +20,7 @@ A native Android overlay helper foundation. It does not contain an offline chess
 - Actual move automation. The Auto-moves control is currently a UI placeholder and does not click or move pieces.
 
 ## Stockfish licensing / source
-The planned engine version is the official Stockfish `sf_19` release. Stockfish is GPL-3.0 software. Before shipping an APK containing it, include the exact corresponding source (or a durable source offer/link), the GPL license text, and build instructions for the exact Android binary. Do not distribute an engine binary without its corresponding compliance materials.
+The planned engine version is the official Stockfish `sf_19` release. Stockfish is GPL-3.0 software. Before shipping an APK containing it, include the exact corresponding source (or a durable source offer/link), the GPL license text, and build instructions for the exact Android binary. The binary must target Android `arm64-v8a`; a desktop Linux executable will not work. Do not distribute an engine binary without its corresponding compliance materials.
 
 Upstream: https://github.com/official-stockfish/Stockfish/tree/sf_19
 License: https://github.com/official-stockfish/Stockfish/blob/sf_19/Copying.txt
