@@ -26,11 +26,10 @@ class MainActivity : Activity() {
             setPadding(24, 34, 24, 24)
             setBackgroundColor(Color.rgb(13, 11, 22))
         }
-        val logo = TextView(this).apply {
-            text = "♞"
-            textSize = 58f
-            setTextColor(purple)
-            gravity = Gravity.CENTER
+        val logo = ImageView(this).apply {
+            setImageResource(com.chesshelper.R.drawable.ic_launcher_foreground)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Chess Helper"
         }
         val title = TextView(this).apply {
             text = "CHESS HELPER"
@@ -51,7 +50,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(8, 24, 8, 18)
         }
-        root.addView(logo); root.addView(title); root.addView(subtitle)
+        root.addView(logo, LinearLayout.LayoutParams(116, 116).apply { bottomMargin = 8 })
+        root.addView(title); root.addView(subtitle)
         root.addView(status)
         root.addView(actionButton("1. Разрешить трансляцию экрана") { requestCapture() })
         root.addView(actionButton("2. Разрешить показ поверх других приложений") { requestOverlay() })
