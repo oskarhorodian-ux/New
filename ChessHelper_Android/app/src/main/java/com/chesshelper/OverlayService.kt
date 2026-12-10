@@ -203,73 +203,133 @@ class OverlayService : Service() {
     }
 
     private fun textButton(label: String, action: () -> Unit): TextView = TextView(this).apply {
-        text=label; textSize=14f; gravity=Gravity.CENTER; setTextColor(Color.WHITE)
-        background=bg(Color.rgb(43,30,62),16f); setPadding(12,14,12,14)
+        text = label
+        textSize = 14f
+        gravity = Gravity.CENTER
+        textAlignment = View.TEXT_ALIGNMENT_CENTER
+        setTextColor(Color.WHITE)
+        background = bg(Color.rgb(48, 34, 70), 14f)
+        setPadding(12, 12, 12, 12)
+        minHeight = 52
+        isClickable = true
+        isFocusable = true
         setOnClickListener { action() }
     }
 
+    private fun sectionLabel(label: String): TextView = TextView(this).apply {
+        text = label
+        textSize = 13f
+        setTextColor(Color.rgb(190, 155, 255))
+        setPadding(4, 14, 4, 5)
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+    }
+
     private fun showPanel() {
-        val root = LinearLayout(this).apply {
-            orientation=LinearLayout.VERTICAL; setPadding(12,12,12,12)
-            background=bg(Color.rgb(18,15,28),20f)
+        val density = resources.displayMetrics.density
+        val screenWidth = resources.displayMetrics.widthPixels
+        val screenHeight = resources.displayMetrics.heightPixels
+        val panelWidth = (screenWidth - (24 * density).toInt()).coerceAtMost((380 * density).toInt())
+        val panelHeight = (screenHeight * 0.78f).toInt()
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(14, 12, 14, 14)
+            background = bg(Color.rgb(18, 14, 29), 20f)
         }
-        val top = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL }
-        top.addView(textButton("−") { closePanel() }, LinearLayout.LayoutParams(0,48,1f))
-        top.addView(textButton(if (capturePaused) "▶" else "Ⅱ") {
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setPadding(0, 0, 0, 0)
+            addView(content, ScrollView.LayoutParams(-1, -2))
+        }
+
+        val header = TextView(this).apply {
+            text = "CHESS HELPER"
+            textSize = 17f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding(4, 4, 4, 10)
+        }
+        content.addView(header)
+
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        top.addView(textButton("Свернуть") { closePanel() },
+            LinearLayout.LayoutParams(0, 46, 1f).apply { rightMargin = 4 })
+        top.addView(textButton(if (capturePaused) "Продолжить" else "Пауза") {
             capturePaused = !capturePaused
             if (capturePaused) StockfishRuntime.stopSearch()
-            captureStatus?.text = if (capturePaused) "Захват приостановлен" else "Захват экрана активен"
-            closePanel(); showPanel()
-        }, LinearLayout.LayoutParams(0,48,1f))
-        top.addView(textButton("×") { stopSelf() }, LinearLayout.LayoutParams(0,48,1f))
-        root.addView(top)
+            captureStatus?.text = if (capturePaused) "Захват экрана приостановлен" else "Захват экрана продолжен"
+            closePanel()
+            showPanel()
+        }, LinearLayout.LayoutParams(0, 46, 1f).apply { leftMargin = 4; rightMargin = 4 })
+        top.addView(textButton("Закрыть") { stopSelf() },
+            LinearLayout.LayoutParams(0, 46, 1f).apply { leftMargin = 4 })
+        content.addView(top)
+
         engineStatus = TextView(this).apply {
-            text = if (engineReady) "● $engineMessage" else "○ $engineMessage"
-            textSize = 12f
-            setTextColor(if (engineReady) Color.rgb(125, 235, 170) else Color.LTGRAY)
+            text = if (engineReady) "● Stockfish 19: готов" else "○ Stockfish 19: запускается"
+            textSize = 13f
+            setTextColor(if (engineReady) Color.rgb(125, 235, 170) else Color.rgb(235, 220, 255))
             gravity = Gravity.CENTER
-            setPadding(4, 10, 4, 8)
+            setPadding(4, 12, 4, 6)
         }
-        root.addView(engineStatus)
-        captureStatus = TextView(this).apply { text = "Захват экрана ожидает разрешение"; textSize = 11f; setTextColor(Color.LTGRAY); setPadding(4, 6, 4, 6) }
-        root.addView(captureStatus)
+        content.addView(engineStatus)
+
+        captureStatus = TextView(this).apply {
+            text = if (capturePaused) "Захват экрана приостановлен" else "Захват экрана: ожидание данных"
+            textSize = 12f
+            setTextColor(Color.rgb(225, 218, 238))
+            gravity = Gravity.CENTER
+            setPadding(4, 4, 4, 10)
+        }
+        content.addView(captureStatus)
+
+        content.addView(sectionLabel("1. ПОЗИЦИЯ"))
+        val fenLabel = TextView(this).apply {
+            text = "FEN — текстовое описание шахматной позиции. Если доска ещё не распознана, сюда можно вставить FEN вручную."
+            textSize = 12f
+            setTextColor(Color.rgb(218, 210, 230))
+            setPadding(4, 0, 4, 8)
+        }
+        content.addView(fenLabel)
+
         fenInput = EditText(this).apply {
-            hint = "FEN позиции (пока ввод вручную)"
-            textSize = 11f
+            hint = "Вставь FEN позиции сюда"
+            textSize = 12f
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.LTGRAY)
+            setHintTextColor(Color.rgb(185, 174, 202))
             setSingleLine(false)
             minLines = 2
             maxLines = 3
-            setPadding(10, 8, 10, 8)
-            background = bg(Color.rgb(35, 29, 48), 12f)
+            setPadding(12, 10, 12, 10)
+            background = bg(Color.rgb(39, 31, 54), 12f)
             setText(latestFen.ifBlank { "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" })
         }
-        root.addView(fenInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
-        analysisStatus = TextView(this).apply {
-            text = "Анализатор ожидает FEN позиции"
-            textSize = 11f
-            setTextColor(Color.LTGRAY)
-            setPadding(4, 8, 4, 8)
-        }
-        root.addView(analysisStatus)
-        root.addView(textButton(if (ownWhite) "Моя сторона: белые" else "Моя сторона: чёрные") {
+        content.addView(fenInput, LinearLayout.LayoutParams(-1, -2))
+
+        content.addView(textButton(if (ownWhite) "Моя сторона: белые  ·  изменить" else "Моя сторона: чёрные  ·  изменить") {
             ownWhite = !ownWhite
             isOwnTurn = latestFen.split(" ").getOrNull(1) == if (ownWhite) "w" else "b"
             lastAnalyzedFen = ""
             hintOverlay?.setPosition(latestFen, ownWhite)
             hintOverlay?.setBestMove(null)
-            closePanel(); showPanel()
+            closePanel()
+            showPanel()
             if (hints && latestFen.isNotBlank() && isOwnTurn) analyzeFen(latestFen)
-        }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
-        root.addView(textButton(if (whiteToMove) "Сейчас ход: белых" else "Сейчас ход: чёрных") {
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
+
+        content.addView(textButton(if (whiteToMove) "Сейчас ход белых  ·  изменить" else "Сейчас ход чёрных  ·  изменить") {
             whiteToMove = !whiteToMove
             val parts = latestFen.split(" ").toMutableList()
             if (parts.size >= 2) {
                 parts[1] = if (whiteToMove) "w" else "b"
                 latestFen = parts.joinToString(" ")
                 runCatching { moveTracker.reset(latestFen) }
-                stableBoardPlacement = latestFen.substringBefore(' ')
+                stableBoardPlacement = latestFen.substringBefore(" ")
                 candidateBoardPlacement = stableBoardPlacement
                 candidatePlacementFrames = 3
                 fenInput?.setText(latestFen)
@@ -277,23 +337,58 @@ class OverlayService : Service() {
                 hintOverlay?.setPosition(latestFen, ownWhite)
                 hintOverlay?.setBestMove(null)
             }
-            closePanel(); showPanel()
+            closePanel()
+            showPanel()
             if (hints && latestFen.isNotBlank() && isOwnTurn) analyzeFen(latestFen)
-        }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
-        root.addView(textButton("АНАЛИЗИРОВАТЬ ПОЗИЦИЮ") { runPositionAnalysis() },
-            LinearLayout.LayoutParams(-1, 50).apply { topMargin = 6 })
-        root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") {
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
+
+        content.addView(textButton("АНАЛИЗИРОВАТЬ ЭТУ ПОЗИЦИЮ") { runPositionAnalysis() },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
+
+        analysisStatus = TextView(this).apply {
+            text = "Результат анализа появится здесь."
+            textSize = 12f
+            setTextColor(Color.rgb(235, 228, 245))
+            setPadding(5, 10, 5, 8)
+        }
+        content.addView(analysisStatus)
+
+        content.addView(sectionLabel("2. ПОДСКАЗКИ"))
+        content.addView(textButton(if (hints) "Подсказки: ВКЛЮЧЕНЫ" else "Включить подсказки") {
             hints = !hints
             updateHintVisibility()
             closePanel()
             showPanel()
             if (hints && latestFen.isNotBlank() && isOwnTurn && lastAnalyzedFen != latestFen) analyzeFen(latestFen)
-        }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
-        root.addView(textButton("Автоходы: только после распознавания") { analysisStatus?.text = "Автоматическое нажатие ходов пока не подключено. Подсказка показывает ход, но не делает его за тебя." }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
-        root.addView(textButton("Установить размер доски") { showResizeGuide() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
-        panel=root
-        val p=params(290,-2, focusable = true).apply { gravity=Gravity.TOP or Gravity.START; x=12; y=176 }
-        wm.addView(root,p)
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 4 })
+
+        val autoHint = TextView(this).apply {
+            text = "Автоходы пока не работают: приложение показывает рекомендацию, но не нажимает фигуры за тебя."
+            textSize = 12f
+            setTextColor(Color.rgb(218, 210, 230))
+            setPadding(5, 8, 5, 4)
+        }
+        content.addView(autoHint)
+
+        content.addView(sectionLabel("3. НАСТРОЙКА ДОСКИ"))
+        content.addView(textButton("Настроить область шахматной доски") { showResizeGuide() },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = 4 })
+
+        val footer = TextView(this).apply {
+            text = "Подсказки появляются поверх открытой шахматной площадки. Для точного распознавания выровняй рамку по всей доске."
+            textSize = 11f
+            setTextColor(Color.rgb(190, 180, 207))
+            setPadding(5, 12, 5, 2)
+        }
+        content.addView(footer)
+
+        panel = scroll
+        val p = params(panelWidth, panelHeight, focusable = true).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            x = 0
+            y = (32 * density).toInt()
+        }
+        wm.addView(scroll, p)
     }
 
     private fun runPositionAnalysis() {
