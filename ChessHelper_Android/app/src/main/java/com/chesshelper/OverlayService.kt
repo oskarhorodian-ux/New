@@ -42,6 +42,7 @@ class OverlayService : Service() {
         running = true
         startCaptureForeground()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        BoardCalibration.load(this)
         showBubble()
         StockfishRuntime.start(this) { ready, message ->
             mainHandler.post {
@@ -281,7 +282,7 @@ class OverlayService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
-                        BoardCalibration.setFromPixels(lp.x, lp.y, lp.width, lp.height, screenW, screenH)
+                        BoardCalibration.setFromPixels(this@OverlayService, lp.x, lp.y, lp.width, lp.height, screenW, screenH)
                         captureStatus?.text = "Область доски сохранена. Проверь рамку на экране."
                         wm.removeView(guide)
                         return true
