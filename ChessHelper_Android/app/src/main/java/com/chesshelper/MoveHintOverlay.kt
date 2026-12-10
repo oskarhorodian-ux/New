@@ -1,0 +1,68 @@
+package com.chesshelper
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.view.View
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Transparent, non-interactive arrow layer aligned to the calibrated board rectangle. */
+class MoveHintOverlay(context: Context) : View(context) {
+    @Volatile private var move: String? = null
+    @Volatile var whiteAtBottom: Boolean = true
+
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFE0B7FF.toInt()
+        strokeWidth = 9f
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFE0B7FF.toInt()
+        style = Paint.Style.FILL
+    }
+    private val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x99C17BFF.toInt()
+        style = Paint.Style.STROKE
+        strokeWidth = 5f
+    }
+
+    fun setBestMove(uci: String?) {
+        move = uci?.takeIf { it.length >= 4 && it.substring(0, 4).all { ch -> ch in 'a'..'h' || ch in '1'..'8' } }
+        postInvalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val uci = move ?: return
+        val l = BoardCalibration.left * width
+        val t = BoardCalibration.top * height
+        val r = BoardCalibration.right * width
+        val b = BoardCalibration.bottom * height
+        val boardW = r - l
+        val boardH = b - t
+        if (boardW <= 0f || boardH <= 0f) return
+        fun center(square: String): Pair<Float, Float> {
+            var file = square[0] - 'a'
+            var rank = square[1] - '1'
+            if (!whiteAtBottom) { file = 7 - file; rank = 7 - rank }
+            return Pair(l + (file + 0.5f) * boardW / 8f, b - (rank + 0.5f) * boardH / 8f)
+        }
+        val from = center(uci.substring(0, 2))
+        val to = center(uci.substring(2, 4))
+        canvas.drawCircle(from.first, from.second, boardW / 25f, circlePaint)
+        canvas.drawLine(from.first, from.second, to.first, to.second, linePaint)
+        val angle = atan2(to.second - from.second, to.first - from.first)
+        val len = boardW / 18f
+        val path = Path().apply {
+            moveTo(to.first, to.second)
+            lineTo(to.first - len * cos(angle - 0.55f), to.second - len * sin(angle - 0.55f))
+            lineTo(to.first - len * cos(angle + 0.55f), to.second - len * sin(angle + 0.55f))
+            close()
+        }
+        canvas.drawPath(path, headPaint)
+    }
+}
