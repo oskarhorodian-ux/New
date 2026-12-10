@@ -88,7 +88,19 @@ class BoardMoveTracker {
                 captured = old[to] != '.'
                 pawnMove = piece.equals('p', true)
                 promotion = pawnMove && (to / 8 == 0 || to / 8 == 7) && next[to] != piece
-                if (pawnMove && (kotlin.math.abs(to - from) !in listOf(8, 16, 7, 9))) return rejected()
+                if (pawnMove) {
+                    val fileDelta = kotlin.math.abs((to % 8) - (from % 8))
+                    val forward = if (white) from - to else to - from
+                    val startRow = if (white) 6 else 1
+                    val lastRow = if (white) 0 else 7
+                    if (fileDelta == 0) {
+                        if (captured || (forward != 8 && !(forward == 16 && from / 8 == startRow))) return rejected()
+                    } else if (fileDelta == 1) {
+                        if (forward != 7 && forward != 9 || !captured) return rejected()
+                    } else return rejected()
+                    if ((to / 8 == lastRow) != promotion) return rejected()
+                    if (promotion && next[to].lowercaseChar() !in listOf('q', 'r', 'b', 'n')) return rejected()
+                }
                 if (!pawnMove && old[to] != '.' && isSide(old[to], white)) return rejected()
             }
             move = square(from) + square(to)
