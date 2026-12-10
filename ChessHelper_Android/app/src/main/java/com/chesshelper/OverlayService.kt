@@ -26,6 +26,8 @@ class OverlayService : Service() {
     private var latestFen = ""
     private var autoMoves = false
     private var engineStatus: TextView? = null
+    @Volatile private var engineMessage = "Запуск Stockfish 19…"
+    @Volatile private var engineReady = false
     private var analysisStatus: TextView? = null
     private var fenInput: EditText? = null
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -42,6 +44,8 @@ class OverlayService : Service() {
         showBubble()
         StockfishRuntime.start(this) { ready, message ->
             mainHandler.post {
+                engineReady = ready
+                engineMessage = message
                 engineStatus?.text = if (ready) "● $message" else "○ $message"
                 engineStatus?.setTextColor(if (ready) Color.rgb(125, 235, 170) else Color.LTGRAY)
             }
@@ -67,7 +71,7 @@ class OverlayService : Service() {
         } else if (grantData == null) {
             captureStatus?.text = "Сначала разреши трансляцию экрана в главном окне"
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     private fun startCaptureForeground() {
@@ -135,9 +139,9 @@ class OverlayService : Service() {
         top.addView(textButton("×") { stopSelf() }, LinearLayout.LayoutParams(0,48,1f))
         root.addView(top)
         engineStatus = TextView(this).apply {
-            text = "○ Запуск Stockfish 19…"
+            text = if (engineReady) "● $engineMessage" else "○ $engineMessage"
             textSize = 12f
-            setTextColor(Color.LTGRAY)
+            setTextColor(if (engineReady) Color.rgb(125, 235, 170) else Color.LTGRAY)
             gravity = Gravity.CENTER
             setPadding(4, 10, 4, 8)
         }
@@ -168,7 +172,7 @@ class OverlayService : Service() {
         root.addView(textButton("АНАЛИЗИРОВАТЬ ПОЗИЦИЮ") { runPositionAnalysis() },
             LinearLayout.LayoutParams(-1, 50).apply { topMargin = 6 })
         root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") { hints=!hints; updateHintVisibility(); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
-        root.addView(textButton(if(autoMoves)"Автоходы: ВКЛ" else "Автоходы") { autoMoves=!autoMoves; closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
+        root.addView(textButton("Автоходы: только после распознавания") { analysisStatus?.text = "Автоматическое нажатие ходов пока не подключено. Подсказка показывает ход, но не делает его за тебя." }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         root.addView(textButton("Установить размер доски") { showResizeGuide() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         panel=root
         val p=params(290,-2, focusable = true).apply { gravity=Gravity.TOP or Gravity.START; x=12; y=176 }
