@@ -115,7 +115,7 @@ class StockfishEngine(private val engineFile: File) {
     @Synchronized
     fun stop() {
         running.set(false)
-        runCatching { writer?.write("quit\\n"); writer?.flush() }
+        runCatching { writer?.write("quit"); writer?.newLine(); writer?.flush() }
         runCatching { process?.destroy() }
         runCatching { process?.destroyForcibly() }
         writer = null
@@ -132,8 +132,26 @@ class StockfishEngine(private val engineFile: File) {
         out.flush()
     }
 
-    private fun isValidFenShape(fen: String): Boolean =
-        fen.trim().split(Regex("\\s+")).size == 6
+    private fun isValidFenShape(fen: String): Boolean {
+        val fields = fen.trim().split(Regex("\\s+"))
+        if (fields.size != 6) return false
+        if (fields[1] != "w" && fields[1] != "b") return false
+        if (!fields[2].matches(Regex("(KQ?k?q?|Qk?q?|kq?|q|-|KQkq)"))) return false
+        if (!fields[3].matches(Regex("-|[a-h][36]"))) return false
+        if (fields[4].toIntOrNull()?.let { it >= 0 } != true) return false
+        if (fields[5].toIntOrNull()?.let { it >= 1 } != true) return false
+        val ranks = fields[0].split("/")
+        if (ranks.size != 8) return false
+        return ranks.all { rank ->
+            var files = 0
+            for (ch in rank) {
+                if (ch in '1'..'8') files += ch.digitToInt()
+                else if (ch in "pnbrqkPNBRQK") files++
+                else return@all false
+            }
+            files == 8
+        }
+    }
 
     private fun parseInfo(line: String): Info? {
         val tokens = line.trim().split(Regex("\\s+"))
