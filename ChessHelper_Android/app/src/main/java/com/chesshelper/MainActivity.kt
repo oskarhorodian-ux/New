@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.widget.*
 
@@ -38,43 +39,52 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val subtitle = TextView(this).apply {
-            text = "Умный помощник поверх шахматной площадки"
+            text = "Подсказки и анализ поверх открытой шахматной доски"
             textSize = 14f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
         }
         status = TextView(this).apply {
-            text = "Сначала разреши необходимые доступы"
+            text = "Шаг 1 — разреши захват экрана.\nШаг 2 — разреши показ поверх других приложений.\nШаг 3 — включи помощник."
             textSize = 14f
-            setTextColor(Color.rgb(202, 180, 255))
+            setTextColor(Color.rgb(230, 215, 255))
             gravity = Gravity.CENTER
             setPadding(8, 24, 8, 18)
         }
         root.addView(logo); root.addView(title); root.addView(subtitle)
         root.addView(status)
-        root.addView(actionButton("РАЗРЕШИТЬ ТРАНСЛЯЦИЮ ЭКРАНА") { requestCapture() })
-        root.addView(actionButton("РАЗРЕШИТЬ ПОВЕРХ ДРУГИХ") { requestOverlay() })
-        root.addView(actionButton("ВКЛ / ВЫКЛ ПОМОЩНИК") { toggleOverlay() })
+        root.addView(actionButton("1. Разрешить трансляцию экрана") { requestCapture() })
+        root.addView(actionButton("2. Разрешить показ поверх других приложений") { requestOverlay() })
+        root.addView(actionButton("3. Включить / выключить помощник") { toggleOverlay() })
         val note = TextView(this).apply {
             text = "Без встроенной шахматной доски. Захват экрана работает после твоего разрешения. Сейчас доступны ручной FEN-анализ и подсказки; автоматическое распознавание фигур ещё разрабатывается."
             textSize = 12f
-            setTextColor(Color.GRAY)
+            setTextColor(Color.rgb(205, 197, 219))
             setPadding(8, 24, 8, 0)
             gravity = Gravity.CENTER
         }
         root.addView(note)
-        setContentView(root)
+        val scroll = ScrollView(this).apply {\n            isFillViewport = true\n            addView(root)\n        }\n        setContentView(scroll)
     }
 
-    private fun actionButton(label: String, action: () -> Unit) = Button(this).apply {
+    private fun actionButton(label: String, action: () -> Unit): TextView = TextView(this).apply {
         text = label
-        isAllCaps = false
+        textSize = 15f
+        gravity = Gravity.CENTER
+        textAlignment = android.view.View.TEXT_ALIGNMENT_CENTER
         setTextColor(Color.WHITE)
-        setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(66, 42, 105)))
-        textSize = 14f
+        setPadding(16, 12, 16, 12)
+        minHeight = 62
+        background = GradientDrawable().apply {
+            setColor(Color.rgb(66, 42, 105))
+            cornerRadius = 18f
+            setStroke(2, purple)
+        }
+        isClickable = true
+        isFocusable = true
         setOnClickListener { action() }
-        val p = LinearLayout.LayoutParams(-1, 58)
-        p.setMargins(0, 8, 0, 8)
+        val p = LinearLayout.LayoutParams(-1, -2)
+        p.setMargins(0, 9, 0, 9)
         layoutParams = p
     }
 
