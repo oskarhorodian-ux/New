@@ -31,6 +31,7 @@ class ScreenCapturePipeline(
     private var reader: ImageReader? = null
     private var display: VirtualDisplay? = null
     private var closed = false
+    private var resourcesReleased = false
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
             closed = true
@@ -91,7 +92,8 @@ class ScreenCapturePipeline(
     }
 
     fun stop() {
-        if (closed) return
+        if (resourcesReleased) return
+        resourcesReleased = true
         closed = true
         runCatching { display?.release() }
         runCatching { reader?.close() }
