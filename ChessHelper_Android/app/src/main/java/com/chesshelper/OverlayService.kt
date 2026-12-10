@@ -85,7 +85,7 @@ class OverlayService : Service() {
                                             hintOverlay?.setPosition(recognized.fen, ownWhite)
                                             hintOverlay?.setBestMove(null)
                                             updateHintVisibility()
-                                            if (isOwnTurn && lastAnalyzedFen != recognized.fen) analyzeFen(recognized.fen)
+                                            if (isOwnTurn && recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8 && lastAnalyzedFen != recognized.fen) analyzeFen(recognized.fen)
                                         }
                                     }
                                 },
