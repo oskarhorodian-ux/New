@@ -229,16 +229,21 @@ class OverlayService : Service() {
         val screenWidth = resources.displayMetrics.widthPixels
         val screenHeight = resources.displayMetrics.heightPixels
         val panelWidth = (screenWidth - (24 * density).toInt()).coerceAtMost((380 * density).toInt())
-        val panelHeight = (screenHeight * 0.78f).toInt()
+        val maxPanelHeight = (screenHeight * 0.72f).toInt()
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(14, 12, 14, 14)
             background = bg(Color.rgb(18, 14, 29), 20f)
         }
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-            clipToPadding = false
+        val scroll = object : ScrollView(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val cappedHeight = MeasureSpec.makeMeasureSpec(maxPanelHeight, MeasureSpec.AT_MOST)
+                super.onMeasure(widthMeasureSpec, cappedHeight)
+            }
+        }.apply {
+            isFillViewport = false
+            clipToPadding = true
             setPadding(0, 0, 0, 0)
             addView(content, android.view.ViewGroup.LayoutParams(-1, -2))
         }
@@ -371,7 +376,10 @@ class OverlayService : Service() {
         content.addView(autoHint)
 
         content.addView(sectionLabel("3. НАСТРОЙКА ДОСКИ"))
-        content.addView(textButton("Настроить область шахматной доски") { showResizeGuide() },
+        content.addView(textButton("Настроить область шахматной доски") {
+            closePanel()
+            showResizeGuide()
+        },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = 4 })
 
         val footer = TextView(this).apply {
@@ -383,10 +391,10 @@ class OverlayService : Service() {
         content.addView(footer)
 
         panel = scroll
-        val p = params(panelWidth, panelHeight, focusable = true).apply {
+        val p = params(panelWidth, WindowManager.LayoutParams.WRAP_CONTENT, focusable = true).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             x = 0
-            y = (32 * density).toInt()
+            y = (12 * density).toInt()
         }
         wm.addView(scroll, p)
     }
@@ -455,13 +463,14 @@ class OverlayService : Service() {
         val screenH = metrics.heightPixels
         val initialSize = (screenW * 0.78f).toInt().coerceAtLeast(180)
         val guide = TextView(this).apply {
-            text = "ПЕРЕТАЩИ РАМКУ\nУГОЛ — изменить размер"
+            text = "Перетащи рамку по доске.\nПотяни за нижний правый угол, чтобы изменить размер."
             gravity = Gravity.CENTER
-            textSize = 13f
+            textSize = 11f
             setTextColor(Color.WHITE)
+            setPadding(8, 8, 8, 8)
             background = GradientDrawable().apply {
-                setColor(0x333D2366)
-                setStroke(3, 0xFFB58AFF.toInt())
+                setColor(0x553D2366)
+                setStroke(2, 0xFFB58AFF.toInt())
             }
         }
         val p = params(initialSize, initialSize).apply {
