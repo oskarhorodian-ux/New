@@ -75,7 +75,31 @@ class StockfishEngine(private val engineFile: File) {
             }
 
             send("uci")
-            uciReady.await(8, TimeUnit.SECONDS) && running.get()
+            if (!uciReady.await(8, TimeUnit.SECONDS) || !running.get()) {
+                stop()
+                return false
+            }
+
+            // Full-strength analysis profile, with mobile-friendly resource limits.
+            val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+            val threads = (cores - 1).coerceAtLeast(1)
+            val maxMemoryMb = (Runtime.getRuntime().maxMemory() / (1024L * 1024L)).toInt()
+            val hashMb = (maxMemoryMb / 4).coerceIn(32, 256)
+
+            send("setoption name Threads value $threads")
+            send("setoption name Hash value $hashMb")
+            send("setoption name MultiPV value 1")
+            send("setoption name Skill Level value 20")
+            send("setoption name UCI_LimitStrength value false")
+            send("setoption name UCI_ShowWDL value true")
+
+            ready = CountDownLatch(1)
+            send("isready")
+            if (!ready.await(8, TimeUnit.SECONDS) || !running.get()) {
+                stop()
+                return false
+            }
+            true
         } catch (_: Exception) {
             stop()
             false
@@ -87,7 +111,7 @@ class StockfishEngine(private val engineFile: File) {
     @Synchronized
     fun analyze(
         fen: String,
-        depth: Int = 16,
+        depth: Int = 24,
         onInfo: (Info) -> Unit,
         onBestMove: (String) -> Unit
     ): Boolean {
