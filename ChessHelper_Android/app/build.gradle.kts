@@ -23,3 +23,8 @@ android {
         }
     }
 }
+
+dependencies {
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.19.0")
+    implementation("org.opencv:opencv:4.10.0")
+}
