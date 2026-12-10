@@ -215,7 +215,13 @@ class OverlayService : Service() {
         }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
         root.addView(textButton("АНАЛИЗИРОВАТЬ ПОЗИЦИЮ") { runPositionAnalysis() },
             LinearLayout.LayoutParams(-1, 50).apply { topMargin = 6 })
-        root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") { hints=!hints; updateHintVisibility(); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
+        root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") {
+            hints = !hints
+            updateHintVisibility()
+            closePanel()
+            showPanel()
+            if (hints && latestFen.isNotBlank() && isOwnTurn && lastAnalyzedFen != latestFen) analyzeFen(latestFen)
+        }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         root.addView(textButton("Автоходы: только после распознавания") { analysisStatus?.text = "Автоматическое нажатие ходов пока не подключено. Подсказка показывает ход, но не делает его за тебя." }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         root.addView(textButton("Установить размер доски") { showResizeGuide() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
         panel=root
