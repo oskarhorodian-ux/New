@@ -5,8 +5,8 @@ A native Android overlay helper foundation. It does not contain an offline chess
 ## Implemented foundation
 - Dark purple launcher screen and Chess Helper branding.
 - Android MediaProjection foreground service with user consent, throttled frame capture, and lifecycle cleanup.
-- Movable/resizable board calibration rectangle and robust 8×8 alternating-square contrast validation (samples four inner-corner points per square).
-- Stockfish manual-FEN analysis in the overlay, best-move arrow, and pseudo-legal attacked / undefended / defended-piece markers.
+- Movable/resizable board calibration rectangle, robust 8×8 contrast validation, and an on-device ONNX classifier for digital chessboard square crops.
+- On-device 64-square classification to draft FEN from the calibrated screen region; low-confidence squares and missing/multiple kings are reported for manual review. Side-to-move is manually selectable.\n- Stockfish analysis of the recognized or manually entered FEN, best-move arrow, and pseudo-legal attacked / undefended / defended-piece markers.
 - Overlay permission flow and floating draggable knight button.
 - Floating panel with controls, hint/auto-move placeholders, and a board-area sizing guide.
 - StockfishEngine.kt: UCI process adapter with handshake, FEN shape validation, depth-limited search, info/PV parsing, and best-move callback.
@@ -17,7 +17,7 @@ A native Android overlay helper foundation. It does not contain an offline chess
 ## Stockfish build and packaging
 The GitHub Actions workflow checks out the official sf_19 tag, builds Stockfish for Android armv8 using NDK 27.2.12479018, and packages the executable as app/src/main/jniLibs/arm64-v8a/libstockfish.so.
 
-The build also places the upstream GPL-3.0 license in the APK assets and writes build/source details to STOCKFISH_SOURCE.txt. The matching NNUE network is built into the executable by the upstream Makefile's normal build process.
+The build also places the upstream GPL-3.0 license in the APK assets and writes build/source details to STOCKFISH_SOURCE.txt. It fetches the synthetic-square ONNX classifier and its model sidecar from the MIT-licensed Let-It-Chessify Android port at build time. The matching NNUE network is built into the executable by the upstream Makefile's normal build process.
 
 The engine is started as a separate process and communicates over UCI. A desktop Linux binary is not used.
 
