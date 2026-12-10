@@ -66,20 +66,22 @@ class BoardMoveTracker {
             // Ensure the rook ended on the square adjacent to the king's destination.
             if (kotlin.math.abs(rookTo - to) != 1) return rejected()
         } else {
-            var candidates = changed.filter { old[it] != '.' && isSide(old[it], white) && next[it] == '.' }
-            val destinations = changed.filter { next[it] != '.' && isSide(next[it], white) && old[it] != next[it] }
-            if (candidates.size != 1 || destinations.size != 1) {
-                // En-passant removes the captured pawn from a third square.
-                val pawn = if (white) 'P' else 'p'
-                val pawnFrom = changed.firstOrNull { old[it] == pawn && next[it] == '.' }
-                val pawnTo = changed.firstOrNull { next[it] == pawn && old[it] == '.' }
-                if (changed.size != 3 || pawnFrom == null || pawnTo == null ||
-                    kotlin.math.abs((pawnTo % 8) - (pawnFrom % 8)) != 1 ||
-                    old[pawnTo] != '.' || old.count { it == if (white) 'p' else 'P' } < 1) return rejected()
-                val victim = pawnTo + if (white) 8 else -8
-                if (victim !in 0..63 || old[victim] != if (white) 'p' else 'P' || next[victim] != '.') return rejected()
-                from = pawnFrom; to = pawnTo; captured = true; pawnMove = true
+            val pawn = if (white) 'P' else 'p'
+            val epFrom = changed.firstOrNull { old[it] == pawn && next[it] == '.' }
+            val epTo = changed.firstOrNull { next[it] == pawn && old[it] == '.' }
+            val isEnPassant = changed.size == 3 && epFrom != null && epTo != null &&
+                kotlin.math.abs((epTo % 8) - (epFrom % 8)) == 1 &&
+                old[epTo] == '.' &&
+                (epTo + if (white) 8 else -8) in 0..63 &&
+                old[epTo + if (white) 8 else -8] == if (white) 'p' else 'P' &&
+                next[epTo + if (white) 8 else -8] == '.'
+            if (isEnPassant) {
+                from = epFrom!!; to = epTo!!
+                captured = true; pawnMove = true
             } else {
+                val candidates = changed.filter { old[it] != '.' && isSide(old[it], white) && next[it] == '.' }
+                val destinations = changed.filter { next[it] != '.' && isSide(next[it], white) && old[it] != next[it] }
+                if (candidates.size != 1 || destinations.size != 1) return rejected()
                 from = candidates.single(); to = destinations.single()
                 val piece = old[from]
                 captured = old[to] != '.'
