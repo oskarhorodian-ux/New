@@ -73,8 +73,8 @@ class BoardMoveTracker {
                 kotlin.math.abs((epTo % 8) - (epFrom % 8)) == 1 &&
                 old[epTo] == '.' &&
                 (epTo + if (white) 8 else -8) in 0..63 &&
-                old[epTo + if (white) 8 else -8] == if (white) 'p' else 'P' &&
-                next[epTo + if (white) 8 else -8] == '.'
+                old[epTo + (if (white) 8 else -8)] == (if (white) 'p' else 'P') &&
+                next[epTo + (if (white) 8 else -8)] == '.'
             if (isEnPassant) {
                 from = epFrom!!; to = epTo!!
                 captured = true; pawnMove = true
