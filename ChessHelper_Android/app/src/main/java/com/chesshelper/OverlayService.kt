@@ -135,6 +135,7 @@ class OverlayService : Service() {
         top.addView(textButton("−") { closePanel() }, LinearLayout.LayoutParams(0,48,1f))
         top.addView(textButton(if (capturePaused) "▶" else "Ⅱ") {
             capturePaused = !capturePaused
+            if (capturePaused) StockfishRuntime.stopSearch()
             captureStatus?.text = if (capturePaused) "Захват приостановлен" else "Захват экрана активен"
             closePanel(); showPanel()
         }, LinearLayout.LayoutParams(0,48,1f))
