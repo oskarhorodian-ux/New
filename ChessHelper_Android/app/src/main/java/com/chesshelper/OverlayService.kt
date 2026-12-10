@@ -24,6 +24,7 @@ class OverlayService : Service() {
     private var hints = false
     private var ownWhite = true
     private var latestFen = ""
+    private var isOwnTurn = false
     private var autoMoves = false
     private var engineStatus: TextView? = null
     @Volatile private var engineMessage = "Запуск Stockfish 19…"
@@ -168,7 +169,7 @@ class OverlayService : Service() {
             setPadding(4, 8, 4, 8)
         }
         root.addView(analysisStatus)
-        root.addView(textButton(if (ownWhite) "Моя сторона: белые" else "Моя сторона: чёрные") { ownWhite = !ownWhite; hintOverlay?.setPosition(latestFen, ownWhite); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
+        root.addView(textButton(if (ownWhite) "Моя сторона: белые" else "Моя сторона: чёрные") { ownWhite = !ownWhite; isOwnTurn = latestFen.split(" ").getOrNull(1) == if (ownWhite) "w" else "b"; hintOverlay?.setPosition(latestFen, ownWhite); hintOverlay?.setBestMove(null); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 6 })
         root.addView(textButton("АНАЛИЗИРОВАТЬ ПОЗИЦИЮ") { runPositionAnalysis() },
             LinearLayout.LayoutParams(-1, 50).apply { topMargin = 6 })
         root.addView(textButton(if(hints)"Подсказки: ВКЛ" else "Включить подсказки") { hints=!hints; updateHintVisibility(); closePanel(); showPanel() }, LinearLayout.LayoutParams(-1,54).apply { topMargin=8 })
@@ -186,6 +187,7 @@ class OverlayService : Service() {
             return
         }
         latestFen = fen
+        isOwnTurn = fen.split(" ").getOrNull(1) == if (ownWhite) "w" else "b"
         if (hints) updateHintVisibility()
         hintOverlay?.setPosition(fen, ownWhite)
         analysisStatus?.text = "Stockfish анализирует позицию…"
@@ -205,7 +207,7 @@ class OverlayService : Service() {
             onBestMove = { move ->
                 mainHandler.post {
                     analysisStatus?.text = "${analysisStatus?.text.orEmpty()}\nЛучший ход: $move"
-                    hintOverlay?.setBestMove(move)
+                    hintOverlay?.setBestMove(if (isOwnTurn) move else null)
                     updateHintVisibility()
                 }
             }
