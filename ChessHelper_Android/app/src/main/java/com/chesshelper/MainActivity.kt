@@ -64,7 +64,11 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         root.addView(note)
-        val scroll = ScrollView(this).apply {\n            isFillViewport = true\n            addView(root)\n        }\n        setContentView(scroll)
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(root)
+        }
+        setContentView(scroll)
     }
 
     private fun actionButton(label: String, action: () -> Unit): TextView = TextView(this).apply {
