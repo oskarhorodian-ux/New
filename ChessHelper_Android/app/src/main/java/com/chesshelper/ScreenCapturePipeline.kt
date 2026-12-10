@@ -18,8 +18,8 @@ import android.os.HandlerThread
  */
 class ScreenCapturePipeline(
     context: Context,
-    resultCode: Int,
-    data: android.content.Intent,
+    private val resultCode: Int,
+    private val data: android.content.Intent,
     private val onFrame: (Bitmap) -> Unit,
     private val onError: (String) -> Unit
 ) {
