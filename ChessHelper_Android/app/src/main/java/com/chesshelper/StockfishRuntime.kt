@@ -35,7 +35,7 @@ object StockfishRuntime {
 
     fun analyze(
         fen: String,
-        depth: Int = 16,
+        depth: Int = 24,
         onInfo: (StockfishEngine.Info) -> Unit,
         onBestMove: (String) -> Unit
     ) {
