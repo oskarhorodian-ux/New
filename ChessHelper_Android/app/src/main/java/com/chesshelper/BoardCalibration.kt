@@ -12,10 +12,10 @@ object BoardCalibration {
         bottom = prefs.getFloat("bottom", bottom)
     }
     // Approximately square in pixels on a typical portrait phone display.
-    @Volatile var left: Float = 0.08f
-    @Volatile var top: Float = 0.32f
-    @Volatile var right: Float = 0.92f
-    @Volatile var bottom: Float = 0.70f
+    @Volatile var left: Float = 0.02f
+    @Volatile var top: Float = 0.33f
+    @Volatile var right: Float = 0.98f
+    @Volatile var bottom: Float = 0.78f
 
     fun setFromPixels(context: android.content.Context, x: Int, y: Int, width: Int, height: Int, screenWidth: Int, screenHeight: Int) {
         if (screenWidth <= 0 || screenHeight <= 0) return
