@@ -82,9 +82,10 @@ class StockfishEngine(private val engineFile: File) {
 
             // Full-strength analysis profile, with mobile-friendly resource limits.
             val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-            val threads = (cores - 1).coerceAtLeast(1)
+            // Keep background analysis responsive on phones; cap CPU and heap use.
+            val threads = (cores - 1).coerceIn(1, 4)
             val maxMemoryMb = (Runtime.getRuntime().maxMemory() / (1024L * 1024L)).toInt()
-            val hashMb = (maxMemoryMb / 4).coerceIn(32, 256)
+            val hashMb = (maxMemoryMb / 6).coerceIn(16, 128)
 
             send("setoption name Threads value $threads")
             send("setoption name Hash value $hashMb")
