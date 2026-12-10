@@ -101,6 +101,11 @@ class MainActivity : Activity() {
     }
 
     private fun toggleOverlay() {
+        if (CaptureGrant.resultCode != RESULT_OK || CaptureGrant.data == null) {
+            status.text = "Сначала разреши трансляцию экрана"
+            requestCapture()
+            return
+        }
         if (!Settings.canDrawOverlays(this)) {
             status.text = "Сначала разреши отображение поверх других приложений"
             requestOverlay()
