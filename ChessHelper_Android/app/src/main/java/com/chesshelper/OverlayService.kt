@@ -240,7 +240,7 @@ class OverlayService : Service() {
             isFillViewport = true
             clipToPadding = false
             setPadding(0, 0, 0, 0)
-            addView(content, ScrollView.LayoutParams(-1, -2))
+            addView(content, android.view.ViewGroup.LayoutParams(-1, -2))
         }
 
         val header = TextView(this).apply {
