@@ -93,7 +93,8 @@ class OverlayService : Service() {
                                             }
                                             if (candidatePlacementFrames >= 3 && stableBoardPlacement != placement) {
                                                 if (stableBoardPlacement == null) {
-                                                    val seed = "$placement ${if (whiteToMove) "w" else "b"} - - 0 1"
+                                                    val initialRights = if (placement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR") "KQkq" else "-"
+                                                    val seed = "$placement ${if (whiteToMove) "w" else "b"} $initialRights - 0 1"
                                                     val baseline = moveTracker.reset(seed)
                                                     recognizedFen = baseline.fen
                                                     stableBoardPlacement = placement
@@ -261,6 +262,10 @@ class OverlayService : Service() {
             if (parts.size >= 2) {
                 parts[1] = if (whiteToMove) "w" else "b"
                 latestFen = parts.joinToString(" ")
+                runCatching { moveTracker.reset(latestFen) }
+                stableBoardPlacement = latestFen.substringBefore(' ')
+                candidateBoardPlacement = stableBoardPlacement
+                candidatePlacementFrames = 3
                 fenInput?.setText(latestFen)
                 isOwnTurn = whiteToMove == ownWhite
                 hintOverlay?.setPosition(latestFen, ownWhite)
