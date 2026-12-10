@@ -26,6 +26,7 @@ class OverlayService : Service() {
     @Volatile private var whiteToMove = true
     @Volatile private var turnKnown = false
     private var latestFen = ""
+    @Volatile private var latestBestMove: String? = null
     // Avoid starting the same Stockfish analysis repeatedly for an unchanged position.
     private var lastAnalyzedFen = ""
     // Requires three stable frames before accepting a board transition.
@@ -146,6 +147,7 @@ class OverlayService : Service() {
                                         }
                                         if (latestFen.isNotBlank() && latestFen != recognizedFen) {
                                             StockfishRuntime.stopSearch()
+                                            latestBestMove = null
                                             hintOverlay?.setBestMove(null)
                                         }
                                         latestFen = recognizedFen
@@ -424,6 +426,7 @@ class OverlayService : Service() {
             return
         }
         latestFen = fen
+        latestBestMove = null
         turnKnown = true
         whiteToMove = fen.split(" ").getOrNull(1) == "w"
         isOwnTurn = whiteToMove == ownWhite
@@ -438,6 +441,7 @@ class OverlayService : Service() {
         whiteToMove = fen.split(" ").getOrNull(1) == "w"
         isOwnTurn = whiteToMove == ownWhite
         lastAnalyzedFen = fen
+        latestBestMove = null
         analysisStatus?.text = "Stockfish анализирует позицию…"
         StockfishRuntime.analyze(
             fen = fen,
@@ -457,7 +461,8 @@ class OverlayService : Service() {
             onBestMove = { move ->
                 mainHandler.post {
                     analysisStatus?.text = "${analysisStatus?.text?.toString().orEmpty()}\nЛучший ход: $move"
-                    hintOverlay?.setBestMove(if (isOwnTurn) move else null)
+                    latestBestMove = move
+                    hintOverlay?.setBestMove(if (hints && isOwnTurn) move else null)
                     updateHintVisibility()
                 }
             },
@@ -474,6 +479,8 @@ class OverlayService : Service() {
                 if (latestFen.isNotBlank()) view.setPosition(latestFen, ownWhite)
                 wm.addView(view, p)
             }
+            if (latestFen.isNotBlank()) hintOverlay?.setPosition(latestFen, ownWhite)
+            hintOverlay?.setBestMove(if (isOwnTurn) latestBestMove else null)
             hintOverlay?.visibility = View.VISIBLE
         } else { hintOverlay?.visibility = View.GONE }
     }
