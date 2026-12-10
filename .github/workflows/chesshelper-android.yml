@@ -41,7 +41,7 @@ jobs:
         run: |
           mkdir -p ChessHelper_Android/app/src/main/assets/models
           curl -fL --retry 3 "https://raw.githubusercontent.com/shivanshbtr/Let-It-Chessify-apk/main/android/app/src/main/assets/models/synthetic_classifier.onnx" -o ChessHelper_Android/app/src/main/assets/models/synthetic_classifier.onnx
-          curl -fL --retry 3 "https://raw.githubusercontent.com/shivanshbtr/Let-It-Chessify-apk/main/android/app/src/main/assets/models/synthetic_classifier.onnx.data" -o ChessHelper_Android/app/src/main/assets/models/synthetic_classifier.onnx.data || true
+          curl -fL --retry 3 "https://raw.githubusercontent.com/shivanshbtr/Let-It-Chessify-apk/main/android/app/src/main/assets/models/synthetic_classifier.onnx.data" -o ChessHelper_Android/app/src/main/assets/models/synthetic_classifier.onnx.data
           test -s ChessHelper_Android/app/src/main/assets/models/synthetic_classifier.onnx
       - uses: gradle/actions/setup-gradle@v4
         with:
