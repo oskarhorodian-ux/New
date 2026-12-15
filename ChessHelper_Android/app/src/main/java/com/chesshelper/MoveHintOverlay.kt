@@ -16,6 +16,7 @@ class MoveHintOverlay(context: Context) : View(context) {
     @Volatile var whiteAtBottom: Boolean = true
     @Volatile private var markers: List<ChessThreatAnalyzer.Marker> = emptyList()
     @Volatile private var recognizedPlacement: String = ""
+    @Volatile private var recognitionBadgesVisible: Boolean = false
 
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFE0B7FF.toInt()
@@ -58,6 +59,9 @@ class MoveHintOverlay(context: Context) : View(context) {
     fun setPosition(fen: String, ownWhite: Boolean) {
         whiteAtBottom = ownWhite
         recognizedPlacement = fen.substringBefore(' ')
+        val fields = fen.trim().split(Regex("\\s+"))
+        recognitionBadgesVisible = recognizedPlacement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" &&
+            fields.getOrNull(1) == "w" && fields.getOrNull(4) == "0" && fields.getOrNull(5) == "1"
         markers = ChessThreatAnalyzer.markers(fen, ownWhite)
         postInvalidate()
     }
@@ -84,7 +88,7 @@ class MoveHintOverlay(context: Context) : View(context) {
         val cellH = boardH / 8f
 
         drawTacticalMarkers(canvas, l, t, cellW, cellH)
-        drawRecognitionBadges(canvas, l, t, cellW, cellH)
+        if (recognitionBadgesVisible) drawRecognitionBadges(canvas, l, t, cellW, cellH)
 
         val uci = move ?: return
         val from = center(uci.substring(0, 2), l, t, cellW, cellH)
