@@ -115,7 +115,9 @@ class OverlayService : Service() {
                                                     if (!turnKnown) {
                                                         val inferredMover = inferMoverIsWhite(stableBoardPlacement!!, placement)
                                                         if (inferredMover != null) {
-                                                            whiteToMove = inferredMover
+                                                            // The changed snapshot is already AFTER the inferred move.
+                                                            // Therefore the side to move is the opposite color.
+                                                            whiteToMove = !inferredMover
                                                             val seed = "$stableBoardPlacement ${if (whiteToMove) "w" else "b"} - - 0 1"
                                                             moveTracker.reset(seed)
                                                             turnKnown = true
