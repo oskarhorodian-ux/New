@@ -466,7 +466,9 @@ class OverlayService : Service() {
                     }
                     val line = info.principalVariation.take(16).joinToString(" ")
                     val heading = if (info.mateIn != null) "Линия форсированного мата (расчёт движка)" else "Лучшая найденная линия"
-                    analysisStatus?.text = "Глубина ${info.depth ?: "—"} · $score\n$heading: $line"
+                    val mateDefense = if (isOwnTurn) MateDefense.assess(info, 5) else null
+                    val defenseText = if (mateDefense?.forcedMateAgainstUser == true) "\\n⚠ ${mateDefense.message}" else ""
+                    analysisStatus?.text = "Глубина ${info.depth ?: "—"} · $score$defenseText\\n$heading: $line"
                     // Show the current principal-variation move immediately; do not
                     // wait for the final bestmove response at depth 24.
                     val pvMove = info.principalVariation.firstOrNull()
