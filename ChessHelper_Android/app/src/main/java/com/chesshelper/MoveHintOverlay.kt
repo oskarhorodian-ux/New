@@ -59,9 +59,11 @@ class MoveHintOverlay(context: Context) : View(context) {
     fun setPosition(fen: String, ownWhite: Boolean) {
         whiteAtBottom = ownWhite
         recognizedPlacement = fen.substringBefore(' ')
-        val fields = fen.trim().split(Regex("\\s+"))
-        recognitionBadgesVisible = recognizedPlacement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" &&
-            fields.getOrNull(1) == "w" && fields.getOrNull(4) == "0" && fields.getOrNull(5) == "1"
+        // Recognition badges belong to the initial board layout only.
+        // Do not depend on FEN clocks/castling metadata: the recognizer may omit or
+        // normalize those fields even when all 32 starting pieces are recognized.
+        recognitionBadgesVisible =
+            recognizedPlacement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
         markers = ChessThreatAnalyzer.markers(fen, ownWhite)
         postInvalidate()
     }
