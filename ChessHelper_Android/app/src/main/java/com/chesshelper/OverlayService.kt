@@ -113,31 +113,39 @@ class OverlayService : Service() {
                                                     transitionMessage = "Начальная позиция сохранена"
                                                 } else {
                                                     if (!turnKnown) {
-                                                        val inferredMover = inferMoverIsWhite(stableBoardPlacement!!, placement)
-                                                        if (inferredMover != null) {
-                                                            // The changed snapshot is already AFTER the inferred move.
-                                                            // Therefore the side to move is the opposite color.
-                                                            whiteToMove = !inferredMover
-                                                            val seed = "$stableBoardPlacement ${if (whiteToMove) "w" else "b"} - - 0 1"
-                                                            moveTracker.reset(seed)
+                                                        // We joined an already-running game. Reconstruct the first
+                                                        // observed move against BOTH possible movers; do not seed
+                                                        // the tracker with the post-move side-to-move.
+                                                        val bootstrap = moveTracker.bootstrapFromTransition(
+                                                            stableBoardPlacement!!, placement
+                                                        )
+                                                        if (bootstrap.accepted && bootstrap.move != null) {
+                                                            recognizedFen = bootstrap.fen
+                                                            whiteToMove = bootstrap.fen.split(" ").getOrNull(1) == "w"
                                                             turnKnown = true
+                                                            stableBoardPlacement = placement
+                                                            transitionMessage = "Первый ход распознан: ${bootstrap.move}"
+                                                        } else {
+                                                            transitionMessage = "Первый ход не удалось определить · укажи очередь вручную"
+                                                            recognizedFen = latestFen
+                                                        }
+                                                    } else {
+                                                        val update = moveTracker.update(placement)
+                                                        transitionMessage = update.message
+                                                        if (update.accepted && update.move != null) {
+                                                            stableBoardPlacement = placement
+                                                            whiteToMove = update.fen.split(" ").getOrNull(1) == "w"
+                                                            recognizedFen = update.fen
+                                                        } else if (update.accepted) {
+                                                            recognizedFen = update.fen
+                                                            stableBoardPlacement = placement
+                                                        } else {
+                                                            recognizedFen = moveTracker.currentFen().ifBlank { latestFen }
                                                         }
                                                     }
-                                                    if (!turnKnown) {
-                                                        transitionMessage = "Первый ход не удалось определить · укажи очередь вручную"
-                                                        recognizedFen = latestFen
-                                                    } else {
-                                                    val update = moveTracker.update(placement)
-                                                    transitionMessage = update.message
-                                                    if (update.accepted && update.move != null) {
-                                                        stableBoardPlacement = placement
-                                                        whiteToMove = !whiteToMove
-                                                        recognizedFen = update.fen
-                                                    } else if (update.accepted) {
-                                                        recognizedFen = update.fen
-                                                        stableBoardPlacement = placement
-                                                    } else {
-                                                        recognizedFen = moveTracker.currentFen().ifBlank { latestFen }
+             } else {
+                                                            recognizedFen = moveTracker.currentFen().ifBlank { latestFen }
+                                                        }
                                                     }
                                                     }
                                                 }
