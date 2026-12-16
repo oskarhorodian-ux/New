@@ -105,48 +105,45 @@ class OverlayService : Service() {
                                                 if (stableBoardPlacement == null) {
                                                     val isStandardStart = placement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
                                                     val initialRights = if (isStandardStart) "KQkq" else "-"
-                                                    if (isStandardStart) { whiteToMove = true; turnKnown = true } else { turnKnown = false }
+                                                    if (isStandardStart) {
+                                                        whiteToMove = true
+                                                        turnKnown = true
+                                                    } else {
+                                                        turnKnown = false
+                                                    }
                                                     val seed = "$placement ${if (whiteToMove) "w" else "b"} $initialRights - 0 1"
                                                     val baseline = moveTracker.reset(seed)
                                                     recognizedFen = baseline.fen
                                                     stableBoardPlacement = placement
                                                     transitionMessage = "Начальная позиция сохранена"
-                                                } else {
-                                                    if (!turnKnown) {
-                                                        // We joined an already-running game. Reconstruct the first
-                                                        // observed move against BOTH possible movers; do not seed
-                                                        // the tracker with the post-move side-to-move.
-                                                        val bootstrap = moveTracker.bootstrapFromTransition(
-                                                            stableBoardPlacement!!, placement
-                                                        )
-                                                        if (bootstrap.accepted && bootstrap.move != null) {
-                                                            recognizedFen = bootstrap.fen
-                                                            whiteToMove = bootstrap.fen.split(" ").getOrNull(1) == "w"
-                                                            turnKnown = true
-                                                            stableBoardPlacement = placement
-                                                            transitionMessage = "Первый ход распознан: ${bootstrap.move}"
-                                                        } else {
-                                                            transitionMessage = "Первый ход не удалось определить · укажи очередь вручную"
-                                                            recognizedFen = latestFen
-                                                        }
+                                                } else if (!turnKnown) {
+                                                    // Joining a game already in progress: infer the mover by
+                                                    // validating this transition for both possible sides.
+                                                    val bootstrap = moveTracker.bootstrapFromTransition(
+                                                        stableBoardPlacement!!, placement
+                                                    )
+                                                    if (bootstrap.accepted && bootstrap.move != null) {
+                                                        recognizedFen = bootstrap.fen
+                                                        whiteToMove = bootstrap.fen.split(" ").getOrNull(1) == "w"
+                                                        turnKnown = true
+                                                        stableBoardPlacement = placement
+                                                        transitionMessage = "Первый ход распознан: ${bootstrap.move}"
                                                     } else {
-                                                        val update = moveTracker.update(placement)
-                                                        transitionMessage = update.message
-                                                        if (update.accepted && update.move != null) {
-                                                            stableBoardPlacement = placement
-                                                            whiteToMove = update.fen.split(" ").getOrNull(1) == "w"
-                                                            recognizedFen = update.fen
-                                                        } else if (update.accepted) {
-                                                            recognizedFen = update.fen
-                                                            stableBoardPlacement = placement
-                                                        } else {
-                                                            recognizedFen = moveTracker.currentFen().ifBlank { latestFen }
-                                                        }
+                                                        transitionMessage = "Первый ход не удалось определить · укажи очередь вручную"
+                                                        recognizedFen = latestFen
                                                     }
-             } else {
-                                                            recognizedFen = moveTracker.currentFen().ifBlank { latestFen }
-                                                        }
-                                                    }
+                                                } else {
+                                                    val update = moveTracker.update(placement)
+                                                    transitionMessage = update.message
+                                                    if (update.accepted && update.move != null) {
+                                                        stableBoardPlacement = placement
+                                                        whiteToMove = update.fen.split(" ").getOrNull(1) == "w"
+                                                        recognizedFen = update.fen
+                                                    } else if (update.accepted) {
+                                                        recognizedFen = update.fen
+                                                        stableBoardPlacement = placement
+                                                    } else {
+                                                        recognizedFen = moveTracker.currentFen().ifBlank { latestFen }
                                                     }
                                                 }
                                             } else if (stableBoardPlacement == placement) {
