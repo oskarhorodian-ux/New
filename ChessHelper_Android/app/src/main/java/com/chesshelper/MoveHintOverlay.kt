@@ -64,7 +64,11 @@ class MoveHintOverlay(context: Context) : View(context) {
         // normalize those fields even when all 32 starting pieces are recognized.
         recognitionBadgesVisible =
             recognizedPlacement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
-        markers = ChessThreatAnalyzer.markers(fen, ownWhite)
+        val initialPlacement = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+        // The untouched starting position has no tactical threats to mark.
+        // Suppress stale/false positive circles until an actual move is seen.
+        markers = if (recognizedPlacement == initialPlacement) emptyList()
+            else ChessThreatAnalyzer.markers(fen, ownWhite)
         postInvalidate()
     }
 
