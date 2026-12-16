@@ -71,7 +71,7 @@ class BoardMoveTracker {
             val epTo = changed.firstOrNull { next[it] == pawn && old[it] == '.' }
             val isEnPassant = changed.size == 3 && epFrom != null && epTo != null &&
                 kotlin.math.abs((epTo % 8) - (epFrom % 8)) == 1 &&
-                old[epTo] == '.' && enPassant == square(epTo) &&
+                old[epTo] == '.' && (enPassant == square(epTo) || enPassant == "-") &&
                 (epTo + if (white) 8 else -8) in 0..63 &&
                 old[epTo + (if (white) 8 else -8)] == (if (white) 'p' else 'P') &&
                 next[epTo + (if (white) 8 else -8)] == '.'
@@ -140,6 +140,21 @@ class BoardMoveTracker {
             captured -> "Взятие распознано"
             else -> "Ход распознан"
         }, true)
+    }
+
+    /** Bootstrap tracking when two stable snapshots are available after app launch. */
+    @Synchronized
+    fun bootstrapFromTransition(previousPlacement: String, nextPlacement: String): Update {
+        for (moverIsWhite in listOf(true, false)) {
+            val side = if (moverIsWhite) "w" else "b"
+            try { reset("$previousPlacement $side - - 0 1") } catch (_: Exception) { continue }
+            val attempt = update(nextPlacement)
+            if (attempt.accepted && attempt.move != null) {
+                return attempt.copy(message = "Первый ход распознан: ${attempt.move}")
+            }
+        }
+        runCatching { reset("$previousPlacement w - - 0 1") }
+        return Update(toFenOrEmpty(), null, "Не удалось однозначно определить первый ход", false)
     }
 
     @Synchronized
