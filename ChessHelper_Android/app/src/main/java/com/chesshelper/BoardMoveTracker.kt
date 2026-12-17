@@ -59,12 +59,31 @@ class BoardMoveTracker {
             val kingTo = changed.firstOrNull { old[it] == '.' && next[it] == king }
             if (kingFrom == null || kingTo == null || kotlin.math.abs((kingTo % 8) - (kingFrom % 8)) != 2)
                 return rejected()
+            val kingSide = kingTo % 8 == 6
+            val right = when {
+                white && kingSide -> "K"
+                white -> "Q"
+                !white && kingSide -> "k"
+                else -> "q"
+            }
+            if (!castling.contains(right)) return rejected()
+            val rookFromExpected = when {
+                white && kingSide -> 63
+                white -> 56
+                !white && kingSide -> 7
+                else -> 0
+            }
+            val rookToExpected = when {
+                white && kingSide -> 61
+                white -> 59
+                !white && kingSide -> 5
+                else -> 3
+            }
             val rookFrom = changed.firstOrNull { old[it] == rook && next[it] == '.' } ?: return rejected()
             val rookTo = changed.firstOrNull { old[it] == '.' && next[it] == rook } ?: return rejected()
+            if (rookFrom != rookFromExpected || rookTo != rookToExpected) return rejected()
             from = kingFrom; to = kingTo; castle = true
             move = square(from) + square(to)
-            // Ensure the rook ended on the square adjacent to the king's destination.
-            if (kotlin.math.abs(rookTo - to) != 1) return rejected()
         } else {
             val pawn = if (white) 'P' else 'p'
             val epFrom = changed.firstOrNull { old[it] == pawn && next[it] == '.' }
