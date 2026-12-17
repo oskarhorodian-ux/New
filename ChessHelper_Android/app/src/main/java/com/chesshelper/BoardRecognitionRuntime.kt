@@ -146,7 +146,7 @@ object BoardRecognitionRuntime {
                     val moved = labels[occupiedSquare]
                     val from = squareName(emptySquare)
                     val to = squareName(occupiedSquare)
-                    from + to to moved
+                    from + to
                 } else null
             } else null
             val inferredTurn = lastMove?.let { move ->
