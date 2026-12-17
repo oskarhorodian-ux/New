@@ -173,7 +173,7 @@ class BoardMoveTracker {
             val trial = BoardMoveTracker()
             val side = if (moverIsWhite) "w" else "b"
             val result = runCatching {
-                trial.reset("$previousPlacement $side KQkq - 0 1")
+                trial.reset("$previousPlacement $side - - 0 1")
                 trial.update(nextPlacement)
             }.getOrNull()
             result?.takeIf { it.accepted && it.move != null }
@@ -189,7 +189,7 @@ class BoardMoveTracker {
             )
         }
         val (moverIsWhite, result, _) = candidates.single()
-        reset("$previousPlacement ${if (moverIsWhite) "w" else "b"} KQkq - 0 1")
+        reset("$previousPlacement ${if (moverIsWhite) "w" else "b"} - - 0 1")
         val accepted = update(nextPlacement)
         return accepted.copy(message = "Первый ход распознан: ${accepted.move}")
     }
@@ -208,7 +208,7 @@ class BoardMoveTracker {
             'k' -> maxOf(adf, adr) == 1
             'b' -> adf == adr && adf > 0
             'r' -> (df == 0 || dr == 0) && (df != 0 || dr != 0)
-            'q' -> ((adf == adr && adf > 0) || (df == 0 && dr > 0) || (dr == 0 && df > 0))
+            'q' -> ((adf == adr && adf > 0) || (df == 0 && dr != 0) || (dr == 0 && df != 0))
             else -> false
         }
         if (!geometry) return false
