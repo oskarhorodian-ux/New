@@ -38,4 +38,29 @@ class BoardMoveTrackerTest {
         val ambiguous = tracker.update("rnbqkbnr/pppp1ppp/8/4p3/4P1P1/8/PPPP1P1P/RNBQKBNR")
         assertEquals(false, ambiguous.accepted)
     }
+    @Test fun infersMoverOnlyWhenUniqueOnReconnect() {
+        val tracker = BoardMoveTracker()
+        val start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+        val afterBlack = "rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR"
+        val result = tracker.bootstrapFromTransition(start, afterBlack)
+        assertEquals(true, result.accepted)
+        assertEquals("e7e5", result.move)
+        assertEquals("w", result.fen.split(" ")[1])
+    }
+
+    @Test fun rejectsRookMoveThroughBlockingKing() {
+        val tracker = BoardMoveTracker()
+        tracker.reset("4k3/8/8/8/8/8/8/R3K3 w - - 0 1")
+        val result = tracker.update("4k3/8/8/8/8/8/8/4K2R")
+        assertEquals(false, result.accepted)
+        assertEquals("w", result.fen.split(" ")[1])
+    }
+
+    @Test fun rejectsEnPassantWithoutFenTargetSquare() {
+        val tracker = BoardMoveTracker()
+        tracker.reset("4k3/8/8/3pP3/8/8/8/4K3 w - - 0 1")
+        val result = tracker.update("4k3/8/3P4/8/8/8/8/4K3")
+        assertEquals(false, result.accepted)
+    }
+
 }
