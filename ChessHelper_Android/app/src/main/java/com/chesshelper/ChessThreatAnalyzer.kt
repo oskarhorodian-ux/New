@@ -11,16 +11,17 @@ object ChessThreatAnalyzer {
 
     fun markers(fen: String, ownWhite: Boolean): List<Marker> {
         val board = parseBoard(fen) ?: return emptyList()
-        val ownAttacks = attackCounts(board, ownWhite)
-        val enemyAttacks = attackCounts(board, !ownWhite)
         val out = mutableListOf<Marker>()
 
+        // Count only captures that leave the attacking side's own king safe.
+        // This includes every real defender (queen, rook, bishop, knight and pawn),
+        // while excluding pinned pieces that cannot legally capture the target.
         for (rank in 0..7) for (file in 0..7) {
             val piece = board[rank][file]
-            if (piece == '.') continue
+            if (piece == '.' || piece.lowercaseChar() == 'k') continue
             val isOwn = piece.isUpperCase() == ownWhite
-            val ownCount = ownAttacks[rank][file]
-            val enemyCount = enemyAttacks[rank][file]
+            val ownCount = legalCaptureCount(board, file, rank, ownWhite)
+            val enemyCount = legalCaptureCount(board, file, rank, !ownWhite)
             if (isOwn) {
                 if (enemyCount > 0 && ownCount > 0) out += Marker(file, rank, Kind.SHIELD)
                 else if (enemyCount > 0) out += Marker(file, rank, Kind.OWN_UNPROTECTED)
@@ -50,6 +51,45 @@ object ChessThreatAnalyzer {
             if (file != 8) return null
         }
         return board
+    }
+
+    /**
+     * Number of pieces of the given side that can legally capture the occupied
+     * target square without exposing their own king. This deliberately checks
+     * all piece types; it does not stop after finding a pawn or the first defender.
+     */
+    private fun legalCaptureCount(
+        board: Array<CharArray>, targetFile: Int, targetRank: Int, byWhite: Boolean
+    ): Int {
+        var count = 0
+        for (rank in 0..7) for (file in 0..7) {
+            val piece = board[rank][file]
+            if (piece == '.' || piece.isUpperCase() != byWhite) continue
+            if (!attacksSquare(board, file, rank, targetFile, targetRank, piece)) continue
+            val next = Array(8) { board[it].clone() }
+            next[rank][file] = '.'
+            next[targetRank][targetFile] = piece
+            if (!isKingInCheck(next, byWhite)) count++
+        }
+        return count
+    }
+
+    private fun isKingInCheck(board: Array<CharArray>, white: Boolean): Boolean {
+        var kingFile = -1
+        var kingRank = -1
+        for (rank in 0..7) for (file in 0..7) {
+            if (board[rank][file] == if (white) 'K' else 'k') {
+                kingFile = file
+                kingRank = rank
+            }
+        }
+        if (kingFile < 0) return true
+        for (rank in 0..7) for (file in 0..7) {
+            val piece = board[rank][file]
+            if (piece == '.' || piece.isUpperCase() == white) continue
+            if (attacksSquare(board, file, rank, kingFile, kingRank, piece)) return true
+        }
+        return false
     }
 
     private fun attackCounts(board: Array<CharArray>, white: Boolean): Array<IntArray> {
