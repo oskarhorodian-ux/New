@@ -46,6 +46,7 @@ class OverlayService : Service() {
     private var hintOverlay: MoveHintOverlay? = null
     private var captureStatus: TextView? = null
     @Volatile private var capturePaused = false
+    @Volatile private var lastCaptureAnalysisAt = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -75,7 +76,9 @@ class OverlayService : Service() {
         if (CaptureGrant.resultCode == android.app.Activity.RESULT_OK && grantData != null && capture == null) {
             capture = ScreenCapturePipeline(this, CaptureGrant.resultCode, grantData,
                 onFrame = { frame ->
-                    if (!capturePaused) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (!capturePaused && now - lastCaptureAnalysisAt >= 400L) {
+                        lastCaptureAnalysisAt = now
                         val result = BoardFrameAnalyzer.inspect(frame, BoardCalibration.left, BoardCalibration.top, BoardCalibration.right, BoardCalibration.bottom)
                         mainHandler.post {
                             captureStatus?.text = if (result.looksLikeBoard) "Доска найдена · контраст ${"%.0f".format(result.lightDarkContrast)}" else "Экран захвачен · ${result.message}"
@@ -463,7 +466,7 @@ class OverlayService : Service() {
         analysisStatus?.text = "Stockfish анализирует позицию…"
         StockfishRuntime.analyze(
             fen = fen,
-            depth = 24,
+            moveTimeMs = 1000,
             onInfo = { info ->
                 mainHandler.post {
                     val score = when {
