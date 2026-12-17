@@ -107,9 +107,13 @@ class OverlayService : Service() {
                                             if (candidatePlacementFrames >= 3 && stableBoardPlacement != placement) {
                                                 if (stableBoardPlacement == null) {
                                                     val isStandardStart = placement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+                                                    val inferredTurn = recognized.inferredWhiteToMove
                                                     val initialRights = if (isStandardStart) "KQkq" else "-"
                                                     if (isStandardStart) {
                                                         whiteToMove = true
+                                                        turnKnown = true
+                                                    } else if (inferredTurn != null) {
+                                                        whiteToMove = inferredTurn
                                                         turnKnown = true
                                                     } else {
                                                         turnKnown = false
@@ -118,7 +122,11 @@ class OverlayService : Service() {
                                                     val baseline = moveTracker.reset(seed)
                                                     recognizedFen = baseline.fen
                                                     stableBoardPlacement = placement
-                                                    transitionMessage = "Начальная позиция сохранена"
+                                                    transitionMessage = when {
+                                                        isStandardStart -> "Начальная позиция · ход белых"
+                                                        inferredTurn != null -> "Последний ход ${recognized.detectedLastMove} · ход ${if (whiteToMove) "белых" else "чёрных"}"
+                                                        else -> "Позиция сохранена · ожидаю ход для определения очереди"
+                                                    }
                                                 } else if (!turnKnown) {
                                                     // Joining a game already in progress: infer the mover by
                                                     // validating this transition for both possible sides.
