@@ -56,7 +56,7 @@ class MoveHintOverlay(context: Context) : View(context) {
         strokeWidth = 5f
     }
 
-    fun setPosition(fen: String, ownWhite: Boolean, observedPlacement: String = fen.substringBefore(' ')) {
+    fun setPosition(fen: String, ownWhite: Boolean, observedPlacement: String = fen.substringBefore(' '), showRecognitionBadges: Boolean = recognitionBadgesVisible) {
         whiteAtBottom = ownWhite
         // Keep the live camera-recognized board separate from the move tracker's
         // accepted FEN. The tracker can temporarily retain its previous position
@@ -64,7 +64,7 @@ class MoveHintOverlay(context: Context) : View(context) {
         // the original squares and suppresses current tactical markers.
         recognizedPlacement = observedPlacement
         val initialOccupancy = isInitialOccupancy(observedPlacement)
-        recognitionBadgesVisible = initialOccupancy
+        recognitionBadgesVisible = initialOccupancy && showRecognitionBadges
         val turn = fen.split(' ').getOrNull(1)?.takeIf { it == "w" || it == "b" } ?: "w"
         val overlayFen = "$observedPlacement $turn - - 0 1"
         markers = if (initialOccupancy) emptyList()
