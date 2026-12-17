@@ -26,6 +26,7 @@ class OverlayService : Service() {
     @Volatile private var whiteToMove = true
     @Volatile private var turnKnown = false
     private var latestFen = ""
+    @Volatile private var latestObservedPlacement = ""
     @Volatile private var latestBestMove: String? = null
     // Avoid starting the same Stockfish analysis repeatedly for an unchanged position.
     private var lastAnalyzedFen = ""
@@ -97,6 +98,7 @@ class OverlayService : Service() {
                                 onResult = { recognized ->
                                     mainHandler.post {
                                         val placement = recognized.fen.substringBefore(' ')
+                                        latestObservedPlacement = placement
                                         var recognizedFen = latestFen
                                         var transitionMessage = recognized.message
                                         if (recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8) {
@@ -466,7 +468,8 @@ class OverlayService : Service() {
         whiteToMove = fen.split(" ").getOrNull(1) == "w"
         isOwnTurn = whiteToMove == ownWhite
         if (hints) updateHintVisibility()
-        hintOverlay?.setPosition(fen, ownWhite)
+        latestObservedPlacement = fen.substringBefore(' ')
+        hintOverlay?.setPosition(fen, ownWhite, latestObservedPlacement)
         analyzeFen(fen)
     }
 
@@ -527,10 +530,9 @@ class OverlayService : Service() {
                 val view = MoveHintOverlay(this)
                 val p = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT)
                 hintOverlay = view
-                if (latestFen.isNotBlank()) view.setPosition(latestFen, ownWhite)
+                if (latestFen.isNotBlank()) view.setPosition(latestFen, ownWhite, latestObservedPlacement.ifBlank { latestFen.substringBefore(' ') })
                 wm.addView(view, p)
             }
-            if (latestFen.isNotBlank()) hintOverlay?.setPosition(latestFen, ownWhite)
             hintOverlay?.setBestMove(if (isOwnTurn) latestBestMove else null)
             hintOverlay?.visibility = View.VISIBLE
         } else { hintOverlay?.visibility = View.GONE }
