@@ -35,6 +35,7 @@ class OverlayService : Service() {
     private var candidatePlacementFrames = 0
     private val moveTracker = BoardMoveTracker()
     private var isOwnTurn = false
+    @Volatile private var recognitionLabelsAllowed = false
     private var autoMoves = false
     private var engineStatus: TextView? = null
     @Volatile private var engineMessage = "Запуск Stockfish 19…"
@@ -123,6 +124,7 @@ class OverlayService : Service() {
                                                     }
                                                     val seed = "$placement ${if (whiteToMove) "w" else "b"} $initialRights - 0 1"
                                                     val baseline = moveTracker.reset(seed)
+                                                    recognitionLabelsAllowed = isInitialChessOccupancy(placement)
                                                     recognizedFen = baseline.fen
                                                     stableBoardPlacement = placement
                                                     transitionMessage = when {
@@ -150,6 +152,7 @@ class OverlayService : Service() {
                                                     val update = moveTracker.update(placement)
                                                     transitionMessage = update.message
                                                     if (update.accepted && update.move != null) {
+                                                        recognitionLabelsAllowed = false
                                                         stableBoardPlacement = placement
                                                         whiteToMove = update.fen.split(" ").getOrNull(1) == "w"
                                                         recognizedFen = update.fen
@@ -185,7 +188,7 @@ class OverlayService : Service() {
                                             // Keep the current arrow while the same position is being
                                             // recognized again. Clearing it on every camera frame made
                                             // Stockfish's arrow disappear before the next frame arrived.
-                                            hintOverlay?.setPosition(recognizedFen, ownWhite, placement)
+                                            hintOverlay?.setPosition(recognizedFen, ownWhite, placement, recognitionLabelsAllowed)
                                             updateHintVisibility()
                                             if (turnKnown && isOwnTurn && recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8 && lastAnalyzedFen != recognizedFen) {
                                                 analyzeFen(recognizedFen)
