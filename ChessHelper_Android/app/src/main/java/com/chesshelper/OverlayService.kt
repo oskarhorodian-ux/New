@@ -109,7 +109,10 @@ class OverlayService : Service() {
                                                     val isStandardStart = placement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
                                                     val inferredTurn = recognized.inferredWhiteToMove
                                                     val initialRights = if (isStandardStart) "KQkq" else "-"
-                                                    if (isStandardStart) {
+                                                    if (isStandardStart || isInitialChessOccupancy(placement)) {
+                                                        // The classifier can confuse piece identities while still
+                                                        // correctly seeing the untouched 32-piece starting layout.
+                                                        // In that one unambiguous case, the first move is White's.
                                                         whiteToMove = true
                                                         turnKnown = true
                                                     } else if (inferredTurn != null) {
@@ -685,6 +688,22 @@ class OverlayService : Service() {
             height = (48f * density).toInt()
             topMargin = topBar + size - height
         }.also { handle.layoutParams = it }
+    }
+
+    private fun isInitialChessOccupancy(placement: String): Boolean {
+        val rows = placement.split("/")
+        if (rows.size != 8) return false
+        return rows.withIndex().all { (rank, row) ->
+            var files = 0
+            var occupied = 0
+            for (ch in row) {
+                if (ch in '1'..'8') files += ch.digitToInt()
+                else if (ch in "pnbrqkPNBRQK") { files++; occupied++ }
+                else return@all false
+            }
+            val shouldBeOccupied = rank == 0 || rank == 1 || rank == 6 || rank == 7
+            files == 8 && (if (shouldBeOccupied) occupied == 8 else occupied == 0)
+        }
     }
 
     private fun inferMoverIsWhite(previous: String, next: String): Boolean? {
