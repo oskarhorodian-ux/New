@@ -30,6 +30,8 @@ class StockfishEngine(private val engineFile: File) {
     @Volatile private var ready = CountDownLatch(1)
     @Volatile private var infoCallback: ((Info) -> Unit)? = null
     @Volatile private var bestMoveCallback: ((String) -> Unit)? = null
+    @Volatile private var searching = false
+    @Volatile private var searchFinished = CountDownLatch(0)
 
     @Synchronized
     fun start(): Boolean {
@@ -55,10 +57,13 @@ class StockfishEngine(private val engineFile: File) {
                                 line == "readyok" -> ready.countDown()
                                 line.startsWith("info ") ->
                                     parseInfo(line)?.let { infoCallback?.invoke(it) }
-                                line.startsWith("bestmove ") ->
+                                line.startsWith("bestmove ") -> {
                                     line.split(Regex("\\s+")).getOrNull(1)
                                         ?.takeIf { it != "(none)" }
                                         ?.let { bestMoveCallback?.invoke(it) }
+                                    searching = false
+                                    searchFinished.countDown()
+                                }
                             }
                         }
                     }
@@ -80,15 +85,9 @@ class StockfishEngine(private val engineFile: File) {
                 return false
             }
 
-            // Full-strength analysis profile, with mobile-friendly resource limits.
-            val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-            // Keep background analysis responsive on phones; cap CPU and heap use.
-            val threads = (cores - 1).coerceIn(1, 4)
-            val maxMemoryMb = (Runtime.getRuntime().maxMemory() / (1024L * 1024L)).toInt()
-            val hashMb = (maxMemoryMb / 6).coerceIn(16, 128)
-
-            send("setoption name Threads value $threads")
-            send("setoption name Hash value $hashMb")
+            // Mobile profile: avoid starving screen recognition and the UI.
+            send("setoption name Threads value 2")
+            send("setoption name Hash value 32")
             send("setoption name MultiPV value 1")
             send("setoption name Skill Level value 20")
             send("setoption name UCI_LimitStrength value false")
@@ -112,29 +111,40 @@ class StockfishEngine(private val engineFile: File) {
     @Synchronized
     fun analyze(
         fen: String,
-        depth: Int = 24,
+        moveTimeMs: Int = 1000,
         onInfo: (Info) -> Unit,
         onBestMove: (String) -> Unit
     ): Boolean {
         if (!running.get() || !isValidFenShape(fen)) return false
         return try {
-            infoCallback = onInfo
-            bestMoveCallback = onBestMove
-            send("stop")
+            // Finish the previous search before replacing its callbacks. Otherwise
+            // an old bestmove can be mistaken for the new position's recommendation.
+            if (searching) {
+                send("stop")
+                if (!searchFinished.await(2500, TimeUnit.MILLISECONDS)) return false
+            }
             ready = CountDownLatch(1)
             send("isready")
-            if (!ready.await(3, TimeUnit.SECONDS)) return false
+            if (!ready.await(1500, TimeUnit.MILLISECONDS)) return false
+            infoCallback = onInfo
+            bestMoveCallback = onBestMove
+            searchFinished = CountDownLatch(1)
+            searching = true
             send("position fen ${fen.trim()}")
-            send("go depth ${depth.coerceIn(1, 30)}")
+            send("go movetime ${moveTimeMs.coerceIn(250, 2500)}")
             true
         } catch (_: Exception) {
+            searching = false
             false
         }
     }
 
     @Synchronized
     fun stopSearch() {
-        if (running.get()) runCatching { send("stop") }
+        if (running.get() && searching) {
+            runCatching { send("stop") }
+            runCatching { searchFinished.await(1500, TimeUnit.MILLISECONDS) }
+        }
     }
 
     @Synchronized
@@ -148,6 +158,8 @@ class StockfishEngine(private val engineFile: File) {
         readerThread = null
         infoCallback = null
         bestMoveCallback = null
+        searching = false
+        searchFinished.countDown()
     }
 
     private fun send(command: String) {
