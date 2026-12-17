@@ -56,20 +56,19 @@ class MoveHintOverlay(context: Context) : View(context) {
         strokeWidth = 5f
     }
 
-    fun setPosition(fen: String, ownWhite: Boolean) {
+    fun setPosition(fen: String, ownWhite: Boolean, observedPlacement: String = fen.substringBefore(' ')) {
         whiteAtBottom = ownWhite
-        recognizedPlacement = fen.substringBefore(' ')
-        // Recognition badges belong to the initial board layout only.
-        // Do not depend on FEN clocks/castling metadata: the recognizer may omit or
-        // normalize those fields even when all 32 starting pieces are recognized.
-        val initialOccupancy = isInitialOccupancy(recognizedPlacement)
-        // Show piece labels only while the board still has the initial chess
-        // occupancy pattern. Hide them as soon as the first move is made.
+        // Keep the live camera-recognized board separate from the move tracker's
+        // accepted FEN. The tracker can temporarily retain its previous position
+        // while validating a move; drawing from that stale FEN leaves badges on
+        // the original squares and suppresses current tactical markers.
+        recognizedPlacement = observedPlacement
+        val initialOccupancy = isInitialOccupancy(observedPlacement)
         recognitionBadgesVisible = initialOccupancy
-        // Never paint tactical markers on the initial setup: early classifier
-        // noise there creates meaningless attacks on pieces that have not moved.
+        val turn = fen.split(' ').getOrNull(1)?.takeIf { it == "w" || it == "b" } ?: "w"
+        val overlayFen = "$observedPlacement $turn - - 0 1"
         markers = if (initialOccupancy) emptyList()
-            else ChessThreatAnalyzer.markers(fen, ownWhite)
+            else ChessThreatAnalyzer.markers(overlayFen, ownWhite)
         postInvalidate()
     }
 
