@@ -63,10 +63,11 @@ class MoveHintOverlay(context: Context) : View(context) {
         // Do not depend on FEN clocks/castling metadata: the recognizer may omit or
         // normalize those fields even when all 32 starting pieces are recognized.
         val initialOccupancy = isInitialOccupancy(recognizedPlacement)
-        // Show piece labels on the starting setup even if the classifier confuses
-        // a rook/knight symbol; hide them as soon as any piece changes square.
+        // Show piece labels only while the board still has the initial chess
+        // occupancy pattern. Hide them as soon as the first move is made.
         recognitionBadgesVisible = initialOccupancy
-        // Do not display tactical warnings against the untouched initial setup.
+        // Never paint tactical markers on the initial setup: early classifier
+        // noise there creates meaningless attacks on pieces that have not moved.
         markers = if (initialOccupancy) emptyList()
             else ChessThreatAnalyzer.markers(fen, ownWhite)
         postInvalidate()
@@ -83,12 +84,25 @@ class MoveHintOverlay(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val l = BoardCalibration.left * width
-        val t = BoardCalibration.top * height
-        val r = BoardCalibration.right * width
-        val b = BoardCalibration.bottom * height
-        val boardW = r - l
-        val boardH = b - t
+        // Calibration is stored in absolute MediaProjection screen coordinates.
+        // An application-overlay View can start below the status bar (or have
+        // different local dimensions), so multiplying normalized values by this
+        // View's width/height shifts every marker. Convert screen pixels into the
+        // View's local coordinate space instead.
+        val metrics = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        (context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager)
+            .defaultDisplay.getRealMetrics(metrics)
+        val viewOnScreen = IntArray(2)
+        getLocationOnScreen(viewOnScreen)
+        val screenW = metrics.widthPixels.toFloat()
+        val screenH = metrics.heightPixels.toFloat()
+        val l = BoardCalibration.left * screenW - viewOnScreen[0]
+        val t = BoardCalibration.top * screenH - viewOnScreen[1]
+        val boardW = (BoardCalibration.right - BoardCalibration.left) * screenW
+        val boardH = (BoardCalibration.bottom - BoardCalibration.top) * screenH
+        val r = l + boardW
+        val b = t + boardH
         if (boardW <= 0f || boardH <= 0f) return
         val cellW = boardW / 8f
         val cellH = boardH / 8f
