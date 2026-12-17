@@ -62,12 +62,12 @@ class MoveHintOverlay(context: Context) : View(context) {
         // Recognition badges belong to the initial board layout only.
         // Do not depend on FEN clocks/castling metadata: the recognizer may omit or
         // normalize those fields even when all 32 starting pieces are recognized.
-        recognitionBadgesVisible =
-            recognizedPlacement == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
-        val initialPlacement = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
-        // The untouched starting position has no tactical threats to mark.
-        // Suppress stale/false positive circles until an actual move is seen.
-        markers = if (recognizedPlacement == initialPlacement) emptyList()
+        val initialOccupancy = isInitialOccupancy(recognizedPlacement)
+        // Show piece labels on the starting setup even if the classifier confuses
+        // a rook/knight symbol; hide them as soon as any piece changes square.
+        recognitionBadgesVisible = initialOccupancy
+        // Do not display tactical warnings against the untouched initial setup.
+        markers = if (initialOccupancy) emptyList()
             else ChessThreatAnalyzer.markers(fen, ownWhite)
         postInvalidate()
     }
@@ -152,6 +152,20 @@ class MoveHintOverlay(context: Context) : View(context) {
             close()
         }
         canvas.drawPath(path, shieldPaint)
+    }
+
+    private fun isInitialOccupancy(placement: String): Boolean {
+        val rows = placement.split("/")
+        if (rows.size != 8) return false
+        return rows.withIndex().all { (rank, row) ->
+            var occupied = 0
+            var empty = 0
+            for (ch in row) {
+                if (ch in '1'..'8') empty += ch.digitToInt() else occupied++
+            }
+            val expectedOccupied = if (rank == 0 || rank == 1 || rank == 6 || rank == 7) 8 else 0
+            occupied == expectedOccupied && empty == 8 - expectedOccupied
+        }
     }
 
     /** Shows a small circled symbol for the classifier's current piece prediction. */
