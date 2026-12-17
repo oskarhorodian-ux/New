@@ -185,7 +185,7 @@ class OverlayService : Service() {
                                             // Keep the current arrow while the same position is being
                                             // recognized again. Clearing it on every camera frame made
                                             // Stockfish's arrow disappear before the next frame arrived.
-                                            hintOverlay?.setPosition(recognizedFen, ownWhite)
+                                            hintOverlay?.setPosition(recognizedFen, ownWhite, placement)
                                             updateHintVisibility()
                                             if (turnKnown && isOwnTurn && recognized.whiteKings == 1 && recognized.blackKings == 1 && recognized.lowConfidenceSquares <= 8 && lastAnalyzedFen != recognizedFen) {
                                                 analyzeFen(recognizedFen)
