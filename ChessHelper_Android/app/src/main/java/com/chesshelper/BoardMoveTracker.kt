@@ -90,7 +90,7 @@ class BoardMoveTracker {
             val epTo = changed.firstOrNull { next[it] == pawn && old[it] == '.' }
             val isEnPassant = changed.size == 3 && epFrom != null && epTo != null &&
                 kotlin.math.abs((epTo % 8) - (epFrom % 8)) == 1 &&
-                old[epTo] == '.' && (enPassant == square(epTo) || enPassant == "-") &&
+                old[epTo] == '.' && enPassant == square(epTo) &&
                 (epTo + if (white) 8 else -8) in 0..63 &&
                 old[epTo + (if (white) 8 else -8)] == (if (white) 'p' else 'P') &&
                 next[epTo + (if (white) 8 else -8)] == '.'
