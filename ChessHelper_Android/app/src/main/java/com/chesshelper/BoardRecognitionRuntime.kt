@@ -104,6 +104,7 @@ object BoardRecognitionRuntime {
         val rgba = Mat()
         val bgr = Mat()
         val crops = linkedMapOf<Int, Mat>()
+        val clahe = Imgproc.createCLAHE(2.0, Size(4.0, 4.0))
         try {
             Utils.bitmapToMat(board, rgba)
             Imgproc.cvtColor(rgba, bgr, Imgproc.COLOR_RGBA2BGR)
@@ -126,7 +127,7 @@ object BoardRecognitionRuntime {
                         (y1 - y0).coerceAtLeast(1)
                     )
                     val cell = bgr.submat(rect)
-                    val prepared = preprocessDigitalCell(cell, file, rank)
+                    val prepared = preprocessDigitalCell(cell, file, rank, clahe)
                     cell.release()
                     crops[rank * 8 + file] = prepared
                 }
@@ -164,10 +165,11 @@ object BoardRecognitionRuntime {
             crops.values.forEach { it.release() }
             bgr.release()
             rgba.release()
+            clahe.collectGarbage()
         }
     }
 
-    private fun preprocessDigitalCell(cell: Mat, file: Int, rank: Int): Mat {
+    private fun preprocessDigitalCell(cell: Mat, file: Int, rank: Int, clahe: org.opencv.imgproc.CLAHE): Mat {
         val gray = Mat()
         val floatGray = Mat()
         val gray8 = Mat()
@@ -197,7 +199,6 @@ object BoardRecognitionRuntime {
         Core.max(floatGray, org.opencv.core.Scalar(0.0), floatGray)
         floatGray.convertTo(gray8, CvType.CV_8U)
 
-        val clahe = Imgproc.createCLAHE(2.0, Size(4.0, 4.0))
         clahe.apply(gray8, output)
         val resized = Mat()
         Imgproc.resize(output, resized, Size(64.0, 64.0), 0.0, 0.0, Imgproc.INTER_LANCZOS4)
