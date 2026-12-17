@@ -32,7 +32,9 @@ object BoardRecognitionRuntime {
         val minimumConfidence: Float,
         val whiteKings: Int,
         val blackKings: Int,
-        val message: String
+        val message: String,
+        val detectedLastMove: String?,
+        val inferredWhiteToMove: Boolean?
     )
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -136,6 +138,22 @@ object BoardRecognitionRuntime {
             val rawResults = getClassifier(context).classify(crops)
             val results = smoothPredictions(rawResults)
             val labels = results.mapValues { it.value.first }
+            val highlighted = detectLastMoveHighlights(bgr, whiteAtBottom)
+            val lastMove = if (highlighted.size == 2) {
+                val emptySquare = highlighted.firstOrNull { labels[it] == "Empty" }
+                val occupiedSquare = highlighted.firstOrNull { labels[it] != null && labels[it] != "Empty" }
+                if (emptySquare != null && occupiedSquare != null) {
+                    val moved = labels[occupiedSquare]
+                    val from = squareName(emptySquare)
+                    val to = squareName(occupiedSquare)
+                    from + to to moved
+                } else null
+            } else null
+            val inferredTurn = lastMove?.let { move ->
+                val destination = highlighted.firstOrNull { squareName(it) == move.substring(2, 4) }
+                val moved = destination?.let { labels[it] }
+                moved?.let { !it.startsWith("w") }
+            }
             val confidences = results.values.map { it.second }
             val low = results.values.count { it.second < 0.72f }
             val whiteKings = labels.values.count { it == "wK" }
@@ -154,13 +172,15 @@ object BoardRecognitionRuntime {
                 if (empty > 0) row.append(empty)
                 row.toString()
             }
-            val fen = "$placement ${if (whiteToMove) "w" else "b"} - - 0 1"
+            val effectiveWhiteToMove = inferredTurn ?: whiteToMove
+            val fen = "$placement ${if (effectiveWhiteToMove) "w" else "b"} - - 0 1"
             val message = when {
                 whiteKings != 1 || blackKings != 1 -> "Распознано, но проверь королей: белых $whiteKings, чёрных $blackKings"
                 low > 8 -> "Распознано с сомнениями: проверь $low клеток"
+                lastMove != null -> "Последний ход $lastMove распознан · сейчас ход ${if (effectiveWhiteToMove) "белых" else "чёрных"}"
                 else -> "Распознано 64 клетки · низкая уверенность: $low"
             }
-            return Result(fen, low, confidences.minOrNull() ?: 0f, whiteKings, blackKings, message)
+            return Result(fen, low, confidences.minOrNull() ?: 0f, whiteKings, blackKings, message, lastMove, inferredTurn)
         } finally {
             crops.values.forEach { it.release() }
             bgr.release()
@@ -168,6 +188,58 @@ object BoardRecognitionRuntime {
             clahe.collectGarbage()
         }
     }
+
+    /**
+     * Reads the two yellow last-move highlight squares used by many digital boards.
+     * Returns board indices only when exactly two distinct squares have a strong
+     * yellow background; ambiguous selections are ignored.
+     */
+    private fun detectLastMoveHighlights(board: Mat, whiteAtBottom: Boolean): List<Int> {
+        val hsv = Mat()
+        try {
+            Imgproc.cvtColor(board, hsv, Imgproc.COLOR_BGR2HSV)
+            val found = mutableListOf<Int>()
+            val cellW = hsv.cols() / 8
+            val cellH = hsv.rows() / 8
+            val patchW = (cellW / 10).coerceAtLeast(3)
+            val patchH = (cellH / 10).coerceAtLeast(3)
+            for (screenRow in 0 until 8) for (screenCol in 0 until 8) {
+                val x0 = screenCol * cellW
+                val y0 = screenRow * cellH
+                val starts = listOf(
+                    (x0 + cellW / 10) to (y0 + cellH / 10),
+                    (x0 + cellW - patchW - cellW / 10) to (y0 + cellH / 10),
+                    (x0 + cellW / 10) to (y0 + cellH - patchH - cellH / 10),
+                    (x0 + cellW - patchW - cellW / 10) to (y0 + cellH - patchH - cellH / 10)
+                )
+                var yellow = 0
+                var sampled = 0
+                for ((sx, sy) in starts) {
+                    for (y in sy.coerceIn(0, hsv.rows() - 1) until (sy + patchH).coerceAtMost(hsv.rows())) {
+                        for (x in sx.coerceIn(0, hsv.cols() - 1) until (sx + patchW).coerceAtMost(hsv.cols())) {
+                            val pixel = hsv.get(y, x) ?: continue
+                            sampled++
+                            val hue = pixel[0]
+                            val saturation = pixel[1]
+                            val value = pixel[2]
+                            if (hue in 20.0..42.0 && saturation >= 95.0 && value >= 125.0) yellow++
+                        }
+                    }
+                }
+                if (sampled > 0 && yellow.toFloat() / sampled >= 0.48f) {
+                    val file = if (whiteAtBottom) screenCol else 7 - screenCol
+                    val rank = if (whiteAtBottom) 7 - screenRow else screenRow
+                    found += rank * 8 + file
+                }
+            }
+            return if (found.size == 2) found else emptyList()
+        } finally {
+            hsv.release()
+        }
+    }
+
+    private fun squareName(index: Int): String =
+        "${"abcdefgh"[index % 8]}${8 - index / 8}"
 
     private fun preprocessDigitalCell(cell: Mat, file: Int, rank: Int, clahe: org.opencv.imgproc.CLAHE): Mat {
         val gray = Mat()
