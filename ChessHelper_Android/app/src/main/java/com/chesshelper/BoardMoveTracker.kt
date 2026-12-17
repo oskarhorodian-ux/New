@@ -90,19 +90,24 @@ class BoardMoveTracker {
                 promotion = pawnMove && (to / 8 == 0 || to / 8 == 7) && next[to] != piece
                 if (pawnMove) {
                     if (old[to] != '.' && isSide(old[to], white)) return rejected()
+                    if (old[to].lowercaseChar() == 'k') return rejected()
                     val fileDelta = kotlin.math.abs((to % 8) - (from % 8))
                     val forward = if (white) from - to else to - from
                     val startRow = if (white) 6 else 1
                     val lastRow = if (white) 0 else 7
                     if (fileDelta == 0) {
                         if (captured || (forward != 8 && !(forward == 16 && from / 8 == startRow))) return rejected()
+                        if (forward == 16 && old[from + if (white) -8 else 8] != '.') return rejected()
                     } else if (fileDelta == 1) {
                         if (forward != 7 && forward != 9 || !captured) return rejected()
                     } else return rejected()
                     if ((to / 8 == lastRow) != promotion) return rejected()
                     if (promotion && next[to].lowercaseChar() !in listOf('q', 'r', 'b', 'n')) return rejected()
+                } else {
+                    if (old[to].lowercaseChar() == 'k') return rejected()
+                    if (old[to] != '.' && isSide(old[to], white)) return rejected()
+                    if (!isPseudoLegalMove(old, from, to, old[from])) return rejected()
                 }
-                if (!pawnMove && old[to] != '.' && isSide(old[to], white)) return rejected()
             }
             move = square(from) + square(to)
             if (promotion) move += next[to].lowercaseChar()
@@ -142,23 +147,64 @@ class BoardMoveTracker {
         }, true)
     }
 
-    /** Bootstrap tracking when two stable snapshots are available after app launch. */
+    /** Infer the mover only when exactly one side can legally explain the snapshot change. */
     @Synchronized
     fun bootstrapFromTransition(previousPlacement: String, nextPlacement: String): Update {
-        for (moverIsWhite in listOf(true, false)) {
+        val candidates = listOf(true, false).mapNotNull { moverIsWhite ->
+            val trial = BoardMoveTracker()
             val side = if (moverIsWhite) "w" else "b"
-            try { reset("$previousPlacement $side - - 0 1") } catch (_: Exception) { continue }
-            val attempt = update(nextPlacement)
-            if (attempt.accepted && attempt.move != null) {
-                return attempt.copy(message = "Первый ход распознан: ${attempt.move}")
-            }
+            val result = runCatching {
+                trial.reset("$previousPlacement $side KQkq - 0 1")
+                trial.update(nextPlacement)
+            }.getOrNull()
+            result?.takeIf { it.accepted && it.move != null }
+                ?.let { Triple(moverIsWhite, it, trial.currentFen()) }
         }
-        runCatching { reset("$previousPlacement w - - 0 1") }
-        return Update(toFenOrEmpty(), null, "Не удалось однозначно определить первый ход", false)
+        if (candidates.size != 1) {
+            runCatching { reset("$previousPlacement w - - 0 1") }
+            return Update(
+                toFenOrEmpty(), null,
+                if (candidates.isEmpty()) "Не удалось определить последний ход"
+                else "Оба варианта очереди подходят · укажи сторону хода вручную",
+                false
+            )
+        }
+        val (moverIsWhite, result, _) = candidates.single()
+        reset("$previousPlacement ${if (moverIsWhite) "w" else "b"} KQkq - 0 1")
+        val accepted = update(nextPlacement)
+        return accepted.copy(message = "Первый ход распознан: ${accepted.move}")
     }
 
     @Synchronized
     fun currentFen(): String = toFenOrEmpty()
+
+    private fun isPseudoLegalMove(board: CharArray, from: Int, to: Int, piece: Char): Boolean {
+        val df = (to % 8) - (from % 8)
+        val dr = (to / 8) - (from / 8)
+        val adf = kotlin.math.abs(df)
+        val adr = kotlin.math.abs(dr)
+        val kind = piece.lowercaseChar()
+        val geometry = when (kind) {
+            'n' -> (adf == 1 && adr == 2) || (adf == 2 && adr == 1)
+            'k' -> maxOf(adf, adr) == 1
+            'b' -> adf == adr && adf > 0
+            'r' -> (df == 0 || dr == 0) && (df != 0 || dr != 0)
+            'q' -> ((adf == adr && adf > 0) || (df == 0 && dr > 0) || (dr == 0 && df > 0))
+            else -> false
+        }
+        if (!geometry) return false
+        if (kind == 'n' || kind == 'k') return true
+        val stepFile = df.compareTo(0)
+        val stepRank = dr.compareTo(0)
+        var file = from % 8 + stepFile
+        var rank = from / 8 + stepRank
+        while (file != to % 8 || rank != to / 8) {
+            if (board[rank * 8 + file] != '.') return false
+            file += stepFile
+            rank += stepRank
+        }
+        return true
+    }
 
     private fun rejected() = Update(toFenOrEmpty(), null, "Изменение неоднозначно: очередь не переключена, проверь позицию вручную", false)
     private fun toFenOrEmpty() = if (board == null) "" else toFen()
