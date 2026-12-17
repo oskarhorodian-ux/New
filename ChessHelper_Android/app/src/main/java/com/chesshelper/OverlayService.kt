@@ -477,7 +477,7 @@ class OverlayService : Service() {
         analysisStatus?.text = "Stockfish анализирует позицию…"
         StockfishRuntime.analyze(
             fen = fen,
-            moveTimeMs = 1000,
+            moveTimeMs = 600,
             onInfo = { info ->
                 mainHandler.post {
                     val score = when {
