@@ -37,7 +37,7 @@ object StockfishRuntime {
 
     fun analyze(
         fen: String,
-        depth: Int = 24,
+        moveTimeMs: Int = 1000,
         onInfo: (StockfishEngine.Info) -> Unit,
         onBestMove: (String) -> Unit,
         onError: (String) -> Unit = {}
@@ -50,7 +50,7 @@ object StockfishRuntime {
             } else {
                 val started = active.analyze(
                     fen = fen,
-                    depth = depth,
+                    moveTimeMs = moveTimeMs,
                     onInfo = { info -> if (analysisGeneration.get() == generation) onInfo(info) },
                     onBestMove = { move -> if (analysisGeneration.get() == generation) onBestMove(move) }
                 )
