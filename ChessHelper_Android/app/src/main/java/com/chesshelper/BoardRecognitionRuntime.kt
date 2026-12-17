@@ -172,8 +172,15 @@ object BoardRecognitionRuntime {
                 if (empty > 0) row.append(empty)
                 row.toString()
             }
+            // A standard starting board has a known, exact piece layout.
+            // Do not let a single classifier mistake (for example B -> P on f1)
+            // poison the FEN sent to Stockfish. Only normalize when all 32 pieces
+            // occupy the four starting ranks with the correct side colors.
+            val safePlacement = if (isStandardInitialLayout(placement)) {
+                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+            } else placement
             val effectiveWhiteToMove = inferredTurn ?: whiteToMove
-            val fen = "$placement ${if (effectiveWhiteToMove) "w" else "b"} - - 0 1"
+            val fen = "$safePlacement ${if (effectiveWhiteToMove) "w" else "b"} - - 0 1"
             val message = when {
                 whiteKings != 1 || blackKings != 1 -> "Распознано, но проверь королей: белых $whiteKings, чёрных $blackKings"
                 low > 8 -> "Распознано с сомнениями: проверь $low клеток"
@@ -240,6 +247,28 @@ object BoardRecognitionRuntime {
 
     private fun squareName(index: Int): String =
         "${"abcdefgh"[index % 8]}${8 - index / 8}"
+
+    private fun isStandardInitialLayout(placement: String): Boolean {
+        val rows = placement.split("/")
+        if (rows.size != 8) return false
+        fun expand(row: String): List<Char?> {
+            val out = mutableListOf<Char?>()
+            for (ch in row) {
+                if (ch in '1'..'8') repeat(ch.digitToInt()) { out += null }
+                else if (ch in "pnbrqkPNBRQK") out += ch
+                else return emptyList()
+            }
+            return out
+        }
+        val expanded = rows.map(::expand)
+        if (expanded.any { it.size != 8 }) return false
+        if ((2..5).any { row -> expanded[row].any { it != null } }) return false
+        if (expanded[0].any { it == null || !it.isLowerCase() } ||
+            expanded[1].any { it == null || !it.isLowerCase() }) return false
+        if (expanded[6].any { it == null || !it.isUpperCase() } ||
+            expanded[7].any { it == null || !it.isUpperCase() }) return false
+        return true
+    }
 
     private fun preprocessDigitalCell(cell: Mat, file: Int, rank: Int, clahe: org.opencv.imgproc.CLAHE): Mat {
         val gray = Mat()
